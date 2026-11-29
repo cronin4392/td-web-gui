@@ -108,18 +108,42 @@ describe('CameraPanel', () => {
     }
   });
 
-  it('holds an arrow from pointer down to pointer up', () => {
+  it('holds an arrow from pointer down to pointer up', async () => {
     const { api, ptz } = fakeApi();
     const el = mount(api, fakeStream().createStream);
     const up = el.querySelector<HTMLButtonElement>('button[aria-label="Tilt up"]')!;
     up.setPointerCapture = () => undefined;
     up.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    await tick();
     expect(ptz).toEqual([{ direction: 'Up', action: 'start' }]);
     up.dispatchEvent(new Event('pointerup', { bubbles: true }));
+    await tick();
     expect(ptz.at(-1)).toEqual({ direction: 'Up', action: 'stop' });
   });
 
-  it('drives the camera from the arrow keys while the view is focused', () => {
+  it('sends each PTZ request only after the one before it has finished', async () => {
+    const { api, ptz } = fakeApi();
+    const answers: (() => void)[] = [];
+    api.ptz = (request) => {
+      ptz.push(request);
+      return new Promise<void>((resolve) => answers.push(resolve));
+    };
+    const el = mount(api, fakeStream().createStream);
+    const left = el.querySelector<HTMLButtonElement>('button[aria-label="Pan left"]')!;
+    left.setPointerCapture = () => undefined;
+    left.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    left.dispatchEvent(new Event('pointerup', { bubbles: true }));
+    await tick();
+    expect(ptz).toEqual([{ direction: 'Left', action: 'start' }]);
+    answers[0]!();
+    await tick();
+    expect(ptz).toEqual([
+      { direction: 'Left', action: 'start' },
+      { direction: 'Left', action: 'stop' },
+    ]);
+  });
+
+  it('drives the camera from the arrow keys while the view is focused', async () => {
     const { api, ptz } = fakeApi();
     const el = mount(api, fakeStream().createStream);
     const stage = el.querySelector<HTMLElement>('[aria-label^="Camera view"]')!;
@@ -128,6 +152,7 @@ describe('CameraPanel', () => {
       new KeyboardEvent('keydown', { key: 'ArrowLeft', repeat: true, bubbles: true }),
     );
     stage.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowLeft', bubbles: true }));
+    await tick();
     expect(ptz).toEqual([
       { direction: 'Left', action: 'start' },
       { direction: 'Left', action: 'stop' },

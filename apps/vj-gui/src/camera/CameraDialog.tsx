@@ -70,11 +70,19 @@ export function CameraPanel(props: {
   });
 
   const [ptzError, setPtzError] = createSignal<string>();
+  // One at a time: a `stop` that overtakes its `start` leaves the camera moving.
+  let ptzQueue = Promise.resolve();
   const hold = createPtzHold((request) => {
-    props.api.ptz(request).then(
-      () => setPtzError(undefined),
-      (err: unknown) => setPtzError(err instanceof Error ? err.message : String(err)),
-    );
+    ptzQueue = ptzQueue
+      .then(() => props.api.ptz(request))
+      .then(
+        () => {
+          setPtzError(undefined);
+        },
+        (err: unknown) => {
+          setPtzError(err instanceof Error ? err.message : String(err));
+        },
+      );
   });
   onCleanup(() => hold.releaseAll());
 

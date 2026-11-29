@@ -92,6 +92,9 @@ This is what the camera's own web UI arrows use. `start` begins a move that
   latest `start`, and releasing either direction stops it. A client that lets
   several directions be held has to track them itself and re-send the one still
   held.
+- **Send `start` and `stop` one at a time.** The camera acts on them in the
+  order they arrive, and a quick tap's `stop` sent alongside its `start` can
+  arrive first. The camera then moves until it hits its end stop.
 
 ### Presets
 
