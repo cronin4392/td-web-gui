@@ -4,6 +4,7 @@
  * directly.
  */
 
+import { fetchJsonOr } from '@/platform/fetch-json';
 import { defaultWordbank, isWordbank, type Wordbank } from '@domain/wordbank/wordbank';
 
 const ENDPOINT = '/api/wordbank';
@@ -15,16 +16,12 @@ const ENDPOINT = '/api/wordbank';
  * fails shape validation — so a bad boot can't white-screen the app.
  */
 export async function fetchWordbank(): Promise<Wordbank> {
-  try {
-    const res = await fetch(ENDPOINT);
-    if (!res.ok) throw new Error(`GET ${ENDPOINT} -> ${res.status}`);
-    const body: unknown = await res.json();
-    if (!isWordbank(body)) throw new Error('response failed shape validation');
-    return body;
-  } catch (err) {
-    console.warn('[vj-gui] failed to load wordbank from server, starting with defaults', err);
-    return defaultWordbank();
-  }
+  return fetchJsonOr(
+    ENDPOINT,
+    isWordbank,
+    defaultWordbank,
+    'failed to load wordbank from server, starting with defaults',
+  );
 }
 
 /**

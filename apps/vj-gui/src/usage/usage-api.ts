@@ -1,3 +1,4 @@
+import { fetchJsonOr } from '@/platform/fetch-json';
 import {
   isLayerScores,
   isLiveStatus,
@@ -28,12 +29,12 @@ function post(path: string, body: unknown): Promise<Response> {
 
 /** Falls back to off: a server that cannot say is not tracking. */
 export async function fetchLive(): Promise<LiveStatus> {
-  try {
-    return await liveStatusFrom(await fetch(`${ENDPOINT}/live`), 'live');
-  } catch (err) {
-    console.warn('[vj-gui] failed to read Live mode', err);
-    return { on: false, paused: false };
-  }
+  return fetchJsonOr(
+    `${ENDPOINT}/live`,
+    isLiveStatus,
+    () => ({ on: false, paused: false }),
+    'failed to read Live mode',
+  );
 }
 
 export async function setLive(on: boolean): Promise<LiveStatus> {
@@ -46,27 +47,19 @@ export async function postReport(report: UsageReport): Promise<LiveStatus> {
 
 /** Falls back to no scores, which sorts as the order the picker already had. */
 export async function fetchScores(kind: UsageKind): Promise<UsageScores> {
-  try {
-    const res = await fetch(`${ENDPOINT}/scores?kind=${kind}`);
-    if (!res.ok) throw new Error(`GET scores -> ${res.status}`);
-    const body: unknown = await res.json();
-    if (!isUsageScores(body)) throw new Error('response failed shape validation');
-    return body;
-  } catch (err) {
-    console.warn(`[vj-gui] failed to load ${kind} usage scores`, err);
-    return {};
-  }
+  return fetchJsonOr(
+    `${ENDPOINT}/scores?kind=${kind}`,
+    isUsageScores,
+    () => ({}),
+    `failed to load ${kind} usage scores`,
+  );
 }
 
 export async function fetchLayerScores(): Promise<LayerScores> {
-  try {
-    const res = await fetch(`${ENDPOINT}/layers`);
-    if (!res.ok) throw new Error(`GET layers -> ${res.status}`);
-    const body: unknown = await res.json();
-    if (!isLayerScores(body)) throw new Error('response failed shape validation');
-    return body;
-  } catch (err) {
-    console.warn('[vj-gui] failed to load usage by layer', err);
-    return {};
-  }
+  return fetchJsonOr(
+    `${ENDPOINT}/layers`,
+    isLayerScores,
+    () => ({}),
+    'failed to load usage by layer',
+  );
 }
