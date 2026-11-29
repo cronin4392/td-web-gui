@@ -15,7 +15,9 @@ export interface RtspResponse {
 }
 
 export function parseRtspResponse(text: string): RtspResponse {
-  const [head = '', body = ''] = text.split('\r\n\r\n', 2);
+  const split = text.indexOf('\r\n\r\n');
+  const head = split < 0 ? text : text.slice(0, split);
+  const body = split < 0 ? '' : text.slice(split + 4);
   const [statusLine = '', ...headerLines] = head.split('\r\n');
   const m = /^RTSP\/1\.0 (\d{3}) ?(.*)$/.exec(statusLine);
   if (!m) throw new Error(`malformed RTSP status line: ${statusLine}`);

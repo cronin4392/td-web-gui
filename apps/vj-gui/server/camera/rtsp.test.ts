@@ -41,6 +41,13 @@ describe('parseRtspResponse', () => {
     expect(r.body).toBe('v=0\r\n');
   });
 
+  it('keeps a body that contains a blank line whole', () => {
+    const r = parseRtspResponse(
+      'RTSP/1.0 200 OK\r\nCSeq: 2\r\n\r\nv=0\r\n\r\nm=video 0 RTP/AVP 96\r\n',
+    );
+    expect(r.body).toBe('v=0\r\n\r\nm=video 0 RTP/AVP 96\r\n');
+  });
+
   it('rejects a non-RTSP line', () => {
     expect(() => parseRtspResponse('HTTP/1.1 200 OK\r\n\r\n')).toThrow(/malformed/);
   });
