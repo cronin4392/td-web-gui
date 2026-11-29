@@ -73,7 +73,12 @@ export function cameraApiHandler(deps: CameraApiDeps): Connect.NextHandleFunctio
   async function streamTo(res: ServerResponse, config: CameraConfig, subtype: StreamSubtype) {
     const queued: AccessUnit[] = [];
     let relay: ((au: AccessUnit) => void) | undefined;
-    let stream: Awaited<ReturnType<typeof openStream>>;
+    let stream: Awaited<ReturnType<typeof openStream>> | undefined;
+    let gone = false;
+    res.on('close', () => {
+      gone = true;
+      stream?.close();
+    });
     try {
       stream = await openStream({
         url: `rtsp://${config.host}:${RTSP_PORT}/cam/realmonitor?channel=1&subtype=${STREAM_SUBTYPES[subtype]}`,
@@ -82,7 +87,11 @@ export function cameraApiHandler(deps: CameraApiDeps): Connect.NextHandleFunctio
         onEnd: () => res.end(),
       });
     } catch (err) {
-      sendError(res, 502, err);
+      if (!gone) sendError(res, 502, err);
+      return;
+    }
+    if (gone) {
+      stream.close();
       return;
     }
     res.writeHead(200, {
@@ -91,7 +100,6 @@ export function cameraApiHandler(deps: CameraApiDeps): Connect.NextHandleFunctio
       'X-Content-Type-Options': 'nosniff',
     });
     res.flushHeaders();
-    res.on('close', () => stream.close());
     relay = createRelay(res);
     for (const au of queued) relay(au);
   }

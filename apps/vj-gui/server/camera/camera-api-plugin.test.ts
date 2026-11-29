@@ -234,6 +234,22 @@ describe('GET /stream', () => {
     expect(state.ended).toBe(true);
   });
 
+  it('closes a stream whose browser left while it was still opening', async () => {
+    const fake = fakeStream();
+    const { res, records, state } = streamResponse();
+    const opening = fake.openStream;
+    await handler({
+      openStream: async (options) => {
+        res.emit('close');
+        return opening(options);
+      },
+    })({ method: 'GET', url: '/stream?subtype=main' } as IncomingMessage, res, () => undefined);
+    expect(fake.closed()).toBe(1);
+    expect(state.status).toBe(0);
+    fake.opened[0]!.onAccessUnit(au(true, 10));
+    expect(records).toEqual([]);
+  });
+
   it('answers 502 when the camera will not stream', async () => {
     const { res, state } = streamResponse();
     await handler({
