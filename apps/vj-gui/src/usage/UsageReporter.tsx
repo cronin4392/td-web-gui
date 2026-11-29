@@ -6,16 +6,15 @@ import { usePlayback } from '@/playback/PlaybackProvider';
 import { useLiveMode } from './LiveMode';
 import { postReport } from './usage-api';
 
-/** Must render inside `PlaybackProvider` and `LiveModeProvider`. */
 export function UsageReporter(): JSX.Element {
   const { connections } = usePlayback();
   const input = InputClient.useConnection();
   const activeScheme = InputClient.signal('activeColorScheme');
-  // As for a Loader below: a dropped Input project keeps its last value, and must not go on being reported.
+  // A dropped Input project keeps its last value, and must not go on being reported.
   const scheme = () => (input.status() === 'synced' ? (activeScheme.value() ?? '') : '');
   const live = useLiveMode();
 
-  // Memoized, like PlaybackProvider's level binding: `signal()` warns on every call for a read-only name.
+  // Memoized: `signal()` warns on every call for a read-only name.
   const layers = createMemo(() =>
     layerIds.flatMap((layer) => {
       const connection = connections()[layer];
