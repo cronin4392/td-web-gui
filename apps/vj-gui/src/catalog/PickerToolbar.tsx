@@ -1,15 +1,16 @@
 import { Show, type JSX } from 'solid-js';
 import { PanelHeaderButton } from '@/ui/PanelHeader';
+import type { UsageSort } from '@/usage/createUsageSort';
+import { UsageSortButton } from '@/usage/UsageSortButton';
 import styles from './PickerToolbar.module.css';
 
 export function PickerToolbar(props: {
   refreshing: boolean;
   showHidden: boolean;
-  byUsage: boolean;
+  usage: UsageSort;
   error?: string;
   onRefresh: () => void;
   onToggleShowHidden: () => void;
-  onToggleByUsage: () => void;
 }): JSX.Element {
   return (
     <>
@@ -28,13 +29,7 @@ export function PickerToolbar(props: {
       >
         ◉
       </PanelHeaderButton>
-      <PanelHeaderButton
-        label={props.byUsage ? 'Stop sorting by usage' : 'Sort by usage'}
-        pressed={props.byUsage}
-        onClick={() => props.onToggleByUsage()}
-      >
-        ⇅
-      </PanelHeaderButton>
+      <UsageSortButton usage={props.usage} />
     </>
   );
 }

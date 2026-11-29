@@ -163,11 +163,10 @@ export function SceneSelector(props: { class?: string }): JSX.Element {
         <PickerToolbar
           refreshing={picker.refreshing()}
           showHidden={picker.showHidden()}
-          byUsage={usage.byUsage()}
+          usage={usage}
           error={picker.error()}
           onRefresh={() => void picker.refresh()}
           onToggleShowHidden={() => picker.toggleShowHidden()}
-          onToggleByUsage={() => usage.toggle()}
         />
       </PanelHeader>
 

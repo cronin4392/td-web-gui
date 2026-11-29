@@ -16,6 +16,7 @@
 import { createEffect, createSignal, For, Show, type JSX } from 'solid-js';
 import { colorStopsGradient } from '@/ui/gradient';
 import { createUsageSort } from '@/usage/createUsageSort';
+import { UsageSortButton } from '@/usage/UsageSortButton';
 import { InputClient } from './clients';
 import { openColorGroup, parseColorGroups, schemesInGroup, type ColorGroup } from './colorSchemes';
 import styles from './ColorSelector.module.css';
@@ -77,16 +78,7 @@ export function ColorSelector(props: { class?: string }): JSX.Element {
             )}
           </For>
         </div>
-        <button
-          type="button"
-          class={styles.sort}
-          aria-label={usage.byUsage() ? 'Stop sorting by usage' : 'Sort by usage'}
-          title={usage.byUsage() ? 'Stop sorting by usage' : 'Sort by usage'}
-          aria-pressed={usage.byUsage()}
-          onClick={() => usage.toggle()}
-        >
-          ⇅
-        </button>
+        <UsageSortButton usage={usage} />
       </div>
 
       <div

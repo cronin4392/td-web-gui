@@ -1,4 +1,5 @@
 import type { JSX } from 'solid-js';
+import { PanelHeaderButton } from '@/ui/PanelHeader';
 import { useLiveMode } from './LiveMode';
 import styles from './LiveToggle.module.css';
 
@@ -12,15 +13,15 @@ export function LiveToggle(): JSX.Element {
   const live = useLiveMode();
   const state = () => (!live.status().on ? 'off' : live.status().paused ? 'paused' : 'tracking');
   return (
-    <button
-      type="button"
-      class={styles.toggle}
-      data-state={state()}
-      aria-pressed={live.status().on}
+    <PanelHeaderButton
+      wide
+      label={STATES[state()].label}
       title={STATES[state()].title}
+      pressed={live.status().on}
+      class={state() === 'paused' ? styles.paused : undefined}
       onClick={() => live.toggle()}
     >
       {STATES[state()].label}
-    </button>
+    </PanelHeaderButton>
   );
 }
