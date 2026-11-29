@@ -16,11 +16,7 @@ export function FullscreenButton(): JSX.Element {
   }
 
   return (
-    <PanelHeaderButton
-      label={fullscreen() ? 'Exit full screen' : 'Full screen'}
-      pressed={fullscreen()}
-      onClick={toggle}
-    >
+    <PanelHeaderButton label="Full screen" pressed={fullscreen()} onClick={toggle}>
       <Icon>
         <path d="M1.75 5.5V1.75H5.5M10.5 1.75h3.75V5.5M14.25 10.5v3.75H10.5M5.5 14.25H1.75V10.5" />
       </Icon>
