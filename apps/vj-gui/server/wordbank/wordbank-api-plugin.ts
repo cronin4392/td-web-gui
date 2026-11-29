@@ -9,7 +9,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { Connect, Plugin } from 'vite';
 import { isWordbank } from '../../domain/wordbank/wordbank';
 import { openWordbankDb, readWordbank, wordbankDbPath, writeWordbank } from './wordbank-db';
-import { readBody, sendError, sendJson, sqliteApiPlugin } from '../platform/api-plugin';
+import { readValidBody, sendError, sendJson, sqliteApiPlugin } from '../platform/api-plugin';
 
 const ROUTE = '/api/wordbank';
 
@@ -25,17 +25,8 @@ export function wordbankApiHandler(getDb: () => DatabaseSync): Connect.NextHandl
     }
 
     if (req.method === 'PUT') {
-      let body: unknown;
-      try {
-        body = JSON.parse(await readBody(req));
-      } catch {
-        sendError(res, 400, 'malformed JSON');
-        return;
-      }
-      if (!isWordbank(body)) {
-        sendError(res, 400, 'invalid wordbank shape');
-        return;
-      }
+      const body = await readValidBody(req, res, isWordbank, 'a wordbank');
+      if (body === undefined) return;
       try {
         writeWordbank(getDb(), body);
         res.statusCode = 204;

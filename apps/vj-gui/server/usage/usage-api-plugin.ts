@@ -8,7 +8,13 @@ import {
 } from '../../domain/usage/usage';
 import { checkpointWal, transaction } from '../platform/catalog-db';
 import { optionalEnv } from '../platform/env';
-import { readBody, routePath, sendError, sendJson, sqliteApiPlugin } from '../platform/api-plugin';
+import {
+  readValidBody,
+  routePath,
+  sendError,
+  sendJson,
+  sqliteApiPlugin,
+} from '../platform/api-plugin';
 import { createTracker, type ContentRoots, type Tracker } from './tracker';
 import {
   extendShow,
@@ -89,18 +95,8 @@ export function usageApiHandler(
       expected: string,
       work: (body: T) => unknown,
     ): Promise<void> {
-      let body: unknown;
-      try {
-        body = JSON.parse(await readBody(req));
-      } catch {
-        sendError(res, 400, 'malformed JSON');
-        return;
-      }
-      if (!accepts(body)) {
-        sendError(res, 400, `expected ${expected}`);
-        return;
-      }
-      respond(() => work(body));
+      const body = await readValidBody(req, res, accepts, expected);
+      if (body !== undefined) respond(() => work(body));
     }
 
     if (path === '/live' && req.method === 'GET') {

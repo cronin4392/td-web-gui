@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { Connect, Plugin } from 'vite';
 import { isTextState } from '../../domain/textstate/textstate';
 import { openTextStateDb, readTextState, textStateDbPath, writeTextState } from './textstate-db';
-import { readBody, sendError, sendJson, sqliteApiPlugin } from '../platform/api-plugin';
+import { readValidBody, sendError, sendJson, sqliteApiPlugin } from '../platform/api-plugin';
 
 const ROUTE = '/api/textstate';
 
@@ -18,17 +18,8 @@ export function textStateApiHandler(getDb: () => DatabaseSync): Connect.NextHand
     }
 
     if (req.method === 'PUT') {
-      let body: unknown;
-      try {
-        body = JSON.parse(await readBody(req));
-      } catch {
-        sendError(res, 400, 'malformed JSON');
-        return;
-      }
-      if (!isTextState(body)) {
-        sendError(res, 400, 'invalid text state shape');
-        return;
-      }
+      const body = await readValidBody(req, res, isTextState, 'a text state');
+      if (body === undefined) return;
       try {
         writeTextState(getDb(), body);
         res.statusCode = 204;
