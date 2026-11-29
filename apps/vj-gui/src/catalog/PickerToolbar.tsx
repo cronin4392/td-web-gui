@@ -3,7 +3,7 @@ import { PanelHeaderButton } from '@/ui/PanelHeader';
 import type { UsageSort } from '@/usage/createUsageSort';
 import { UsageSortButton } from '@/usage/UsageSortButton';
 import styles from './PickerToolbar.module.css';
-import { Icon } from '@/ui/Icon';
+import { EyeIcon } from '@/ui/EyeIcon';
 
 export function PickerToolbar(props: {
   refreshing: boolean;
@@ -29,10 +29,7 @@ export function PickerToolbar(props: {
         pressed={props.showHidden}
         onClick={() => props.onToggleShowHidden()}
       >
-        <Icon stroke-linejoin="round">
-          <path d="M1.75 8s2.5-4.75 6.25-4.75S14.25 8 14.25 8s-2.5 4.75-6.25 4.75S1.75 8 1.75 8z" />
-          <circle cx="8" cy="8" r="2.25" />
-        </Icon>
+        <EyeIcon open />
       </PanelHeaderButton>
       {props.children}
       <UsageSortButton usage={props.usage} />

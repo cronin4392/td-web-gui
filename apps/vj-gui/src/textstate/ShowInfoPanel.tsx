@@ -6,6 +6,7 @@ import { adjustReorderTarget, dropIndexForRow, hasDragMime } from '@/ui/dnd';
 import { PanelHeader, PanelHeaderButton } from '@/ui/PanelHeader';
 import type { ShowEditor } from './show-editor';
 import styles from './ShowInfoPanel.module.css';
+import { EyeIcon } from '@/ui/EyeIcon';
 import { Icon } from '@/ui/Icon';
 
 const ROW_MIME = 'application/x-td-show-row';
@@ -14,18 +15,6 @@ function GripIcon(): JSX.Element {
   return (
     <Icon stroke-linecap="round">
       <path d="M1.75 3.5h12.5M1.75 8h12.5M1.75 12.5h12.5" />
-    </Icon>
-  );
-}
-
-function EyeIcon(props: { open: boolean }): JSX.Element {
-  return (
-    <Icon stroke-linecap="round" stroke-linejoin="round">
-      <path d="M1.75 8S4.25 3.25 8 3.25 14.25 8 14.25 8 11.75 12.75 8 12.75 1.75 8 1.75 8Z" />
-      <circle cx="8" cy="8" r="2.25" />
-      <Show when={!props.open}>
-        <path d="M1.75 14.25l12.5-12.5" />
-      </Show>
     </Icon>
   );
 }
