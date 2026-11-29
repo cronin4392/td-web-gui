@@ -97,10 +97,14 @@ interface FakeCamera {
   sockets: Socket[];
 }
 
-function startFakeCamera(opts: { password: string; sessionTimeout?: number }): Promise<FakeCamera> {
+function startFakeCamera(opts: {
+  password: string;
+  sessionTimeout?: number;
+  rechallengeOn?: string;
+}): Promise<FakeCamera> {
   const camera: FakeCamera = { server: createServer(), url: '', requests: [], sockets: [] };
   const realm = 'Login to 1234';
-  const nonce = 'abc123';
+  let nonce = 'abc123';
   camera.server.on('connection', (socket) => {
     camera.sockets.push(socket);
     socket.on('error', () => undefined);
@@ -121,6 +125,10 @@ function startFakeCamera(opts: { password: string; sessionTimeout?: number }): P
             ?.split(/:(.*)/)[1]
             ?.trim();
         const cseq = header('CSeq');
+        if (method === opts.rechallengeOn) {
+          opts.rechallengeOn = undefined;
+          nonce = 'def456';
+        }
         const authorized =
           header('Authorization') ===
           digestAuthorization(
@@ -252,6 +260,25 @@ describe('openRtspStream', () => {
       }).then(() => camera!.sockets[0]!.destroy());
     });
     await expect(ended).resolves.toBeUndefined();
+  });
+
+  it('answers a fresh challenge partway through the session', async () => {
+    camera = await startFakeCamera({ password: 'pw', rechallengeOn: 'PLAY' });
+    const stream = await openRtspStream({
+      url: camera.url,
+      credentials: { username: 'admin', password: 'pw' },
+      onAccessUnit: () => undefined,
+      onEnd: () => undefined,
+    });
+    expect(camera.requests.map((r) => r.split(' ')[0])).toEqual([
+      'DESCRIBE',
+      'DESCRIBE',
+      'SETUP',
+      'PLAY',
+      'PLAY',
+    ]);
+    expect(camera.requests.at(-1)).toContain('nonce="def456"');
+    stream.close();
   });
 
   it('keeps the session alive at half its timeout', async () => {

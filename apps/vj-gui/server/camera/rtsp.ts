@@ -212,7 +212,7 @@ export function openRtspStream(options: RtspStreamOptions): Promise<RtspStream> 
     headers?: Record<string, string>,
   ): Promise<RtspResponse> {
     let response = await send(method, uri, headers);
-    if (response.status === 401 && !challenge) {
+    if (response.status === 401) {
       challenge = parseDigestChallenge(response.headers.get('www-authenticate'));
       if (!challenge) throw new Error('camera did not offer digest auth over RTSP');
       response = await send(method, uri, headers);
