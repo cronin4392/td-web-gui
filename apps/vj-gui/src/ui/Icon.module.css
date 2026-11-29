@@ -1,0 +1,18 @@
+/* Registered so `1cap` resolves against the font where it is set, not each icon's own. */
+@property --icon-box {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 14px;
+}
+
+@layer components {
+  /* Lays out as `--icon-box` but draws `--icon-scale` times larger, spilling into its container's padding. */
+  .icon {
+    --icon-ink: calc(var(--icon-box) * var(--icon-scale, 1));
+    width: var(--icon-ink);
+    height: var(--icon-ink);
+    margin: calc((var(--icon-box) - var(--icon-ink)) / 2);
+    /* The reset's `max-width: 100%` would clamp the ink back down to the layout box. */
+    max-width: none;
+  }
+}

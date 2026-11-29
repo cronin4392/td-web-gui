@@ -36,7 +36,7 @@ export function PanelHeaderButton(props: {
       disabled={props.disabled}
       onClick={(event) => props.onClick(event)}
     >
-      {props.children}
+      <span class={styles.label}>{props.children}</span>
     </button>
   );
 }
