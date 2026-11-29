@@ -1,0 +1,32 @@
+import type { PtzDirection, PtzRequest } from '@domain/camera/camera';
+
+// Any `stop` halts the camera, so releasing one of two held arrows re-sends the other's `start`.
+export function createPtzHold(send: (request: PtzRequest) => void): {
+  press: (direction: PtzDirection) => void;
+  release: (direction: PtzDirection) => void;
+  releaseAll: () => void;
+  held: () => PtzDirection[];
+} {
+  const held: PtzDirection[] = [];
+  return {
+    press(direction) {
+      if (held.includes(direction)) return;
+      held.push(direction);
+      send({ direction, action: 'start' });
+    },
+    release(direction) {
+      const at = held.indexOf(direction);
+      if (at < 0) return;
+      held.splice(at, 1);
+      send({ direction, action: 'stop' });
+      const still = held.at(-1);
+      if (still) send({ direction: still, action: 'start' });
+    },
+    releaseAll() {
+      const last = held.at(-1);
+      held.length = 0;
+      if (last) send({ direction: last, action: 'stop' });
+    },
+    held: () => [...held],
+  };
+}
