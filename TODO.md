@@ -22,6 +22,13 @@ Loose items to come back to — not yet promoted into `prds/` (which may or may 
 - [x] Convert SceneLoader using a TD derived dat (parsed from scene json files) into my sqlite database.
 - [x] Add sqlite database to version tracking
 - [ ] Wire midi controls (from Input.toe) to trigger callbacks in web (like selectedScene)
+- [ ] Tap-tempo button in vj-gui that sets the BPM in TD. Measured against Inputs-32280.toe at 60 fps
+      (ping/pong over loopback, random send spacing): web → TD waits 0–17 ms for TD's next frame,
+      mean ~8 ms, with occasional 27–34 ms spikes on slow frames. That jitter is too much to time
+      tap intervals in TD (~2% per tap at 128 BPM), so timestamp each `pointerdown` in the browser
+      (`event.timeStamp` / `performance.now()`), compute the BPM there, and send it as a plain
+      numeric `update` — no new wire type. If the first tap should also set the downbeat phase, send
+      the tap's age (not a raw timestamp; the clocks differ) so TD can back-date it.
 - [x] In SceneLoader.toe the WebGuiServer is a global and therefore can't be embedded in each scene loader. Leave as a global or allow for multiple? Right now it references the global inside itself.
 - [ ] DDD refactor of packages/td-core
   - [x] Move UBIQUITOUS_LANGUAGE.md into apps/vj-gui
