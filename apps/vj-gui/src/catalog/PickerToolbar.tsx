@@ -11,6 +11,7 @@ export function PickerToolbar(props: {
   error?: string;
   onRefresh: () => void;
   onToggleShowHidden: () => void;
+  children?: JSX.Element;
 }): JSX.Element {
   return (
     <>
@@ -29,6 +30,7 @@ export function PickerToolbar(props: {
       >
         ◉
       </PanelHeaderButton>
+      {props.children}
       <UsageSortButton usage={props.usage} />
     </>
   );

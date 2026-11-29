@@ -16,7 +16,6 @@
   .value {
     /* Tabular figures so a changing tempo doesn't shuffle the label beside it. */
     font-variant-numeric: tabular-nums;
-    font-weight: var(--font-weight-bold);
   }
 
   .unit {

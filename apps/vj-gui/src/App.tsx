@@ -14,6 +14,7 @@ import { LayerPreviews } from './playback/LayerPreviews';
 import { SceneSelector } from './catalog/SceneSelector';
 import { TextPanel } from './textpanel/TextPanel';
 import { Tools } from './playback/Tools';
+import { StatusBar } from './StatusBar';
 import { LiveModeProvider } from './usage/LiveMode';
 import { UsageReporter } from './usage/UsageReporter';
 import styles from './App.module.css';
@@ -53,6 +54,7 @@ export function App(props: AppProps): JSX.Element {
               <TextPanel wordbank={store} textState={textState} />
               <EffectSelector />
               <Tools />
+              <StatusBar class={styles.status} />
             </main>
           </LiveModeProvider>
         </TextStateProvider>

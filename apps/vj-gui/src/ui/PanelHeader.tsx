@@ -23,7 +23,7 @@ export function PanelHeaderButton(props: {
   disabled?: boolean;
   wide?: boolean;
   class?: string;
-  onClick: () => void;
+  onClick: (event: MouseEvent & { currentTarget: HTMLButtonElement }) => void;
   children: JSX.Element;
 }): JSX.Element {
   return (
@@ -34,7 +34,7 @@ export function PanelHeaderButton(props: {
       aria-pressed={props.pressed}
       title={props.title ?? props.label}
       disabled={props.disabled}
-      onClick={() => props.onClick()}
+      onClick={(event) => props.onClick(event)}
     >
       {props.children}
     </button>
