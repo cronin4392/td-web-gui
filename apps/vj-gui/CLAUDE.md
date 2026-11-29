@@ -168,6 +168,8 @@ access units, which `camera-api-plugin.ts` relays as one chunked response of
 response skips to the next one). `src/camera/` is the dialog behind the Status
 bar's camera button; its `stream.ts` decodes those records with WebCodecs
 onto a canvas, so the GUI must be opened on `localhost` or over `https`.
+The Status bar's Webcam link is the exception: it opens the camera's own web
+page in a new tab, at an address hardcoded to match `VJ_CAMERA_HOST`.
 
 Opening the dialog switches the camera to the Night profile, because the rig
 runs on it and editing any other profile changes nothing you can see. It opens
