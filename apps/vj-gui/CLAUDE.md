@@ -156,6 +156,23 @@ call in `docs/AmcrestCamera.md`. Read it before writing camera control. Several
 calls reply `OK` and do nothing. A second `start` replaces the running move, and
 any `stop` halts all motion.
 
+That doc is written as if it were Amcrest's own: it describes the camera, never
+this app. What this app does with it lives here.
+
+The browser never talks to the camera. `server/camera/` holds the login from
+`.env` (`VJ_CAMERA_*`): `cgi.ts` signs the CGI calls with digest auth,
+`settings.ts` maps the Picture and IR tables to the settings the dialog edits,
+and `rtsp.ts` + `h264.ts` run the RTSP session and depacketize the H.264 into
+access units, which `camera-api-plugin.ts` relays as one chunked response of
+`domain/camera/stream.ts` records (nothing before the first keyframe; a backed-up
+response skips to the next one). `src/camera/` is the dialog behind the Tools
+header's camera button; its `stream.ts` decodes those records with WebCodecs
+onto a canvas, so the GUI must be opened on `localhost` or over `https`.
+
+Opening the dialog switches the camera to the Night profile, because the rig
+runs on it and editing any other profile changes nothing you can see. It opens
+the main stream, since the sub stream is disabled on this camera.
+
 ## Testing
 
 Tests live beside their subject. Server plugins run against a temp SQLite file;

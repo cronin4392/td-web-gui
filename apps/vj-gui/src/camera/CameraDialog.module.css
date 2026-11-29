@@ -1,0 +1,198 @@
+@layer components {
+  .dialog {
+    width: min(80rem, 94vw);
+    max-height: 90vh;
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--color-border);
+    background-color: var(--color-surface);
+    color: var(--color-text);
+
+    &::backdrop {
+      background-color: var(--color-overlay);
+    }
+
+    &[open] {
+      display: flex;
+    }
+  }
+
+  .panel {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    padding: var(--spacing-m);
+  }
+
+  .body {
+    display: grid;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    gap: var(--spacing-l);
+  }
+
+  .stage {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    background: var(--color-canvas);
+    outline: none;
+
+    &:focus-visible {
+      border-color: var(--color-action);
+    }
+  }
+
+  .video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    /* Clears the side arrows. */
+    padding: var(--spacing-l) 3.5rem;
+    text-align: center;
+    color: var(--color-text-faint);
+    pointer-events: none;
+  }
+
+  /* The hit area: invisible, and far bigger than the glyph it carries. */
+  .arrow {
+    position: absolute;
+    display: grid;
+    user-select: none;
+    touch-action: none;
+
+    &:hover .glyph {
+      background: var(--color-action-hover);
+      transition: none;
+    }
+
+    &:active .glyph {
+      background: var(--color-action);
+      color: var(--color-canvas);
+    }
+  }
+
+  .glyph {
+    display: grid;
+    width: 2.5rem;
+    height: 2.5rem;
+    place-items: center;
+    border: 1px solid var(--color-action);
+    corner-shape: bevel;
+    border-radius: 0 0 var(--notch) 0;
+    background: color-mix(in srgb, var(--color-canvas) 60%, transparent);
+    font-size: var(--text-m);
+    color: var(--color-action);
+    transition: var(--hover-fade);
+  }
+
+  .up {
+    inset: 0 25% 50% 25%;
+    align-content: start;
+    justify-content: center;
+    padding-top: var(--spacing-m);
+  }
+
+  .down {
+    inset: 50% 25% 0 25%;
+    align-content: end;
+    justify-content: center;
+    padding-bottom: var(--spacing-m);
+  }
+
+  .left {
+    inset: 0 75% 0 0;
+    align-content: center;
+    justify-content: start;
+    padding-left: var(--spacing-m);
+  }
+
+  .right {
+    inset: 0 0 0 75%;
+    align-content: center;
+    justify-content: end;
+    padding-right: var(--spacing-m);
+  }
+
+  .controls {
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+    gap: var(--spacing-m);
+    overflow-y: auto;
+  }
+
+  .heading {
+    margin-top: var(--spacing-m);
+    font-size: var(--text-s);
+    font-weight: var(--font-weight-normal);
+    color: var(--color-label);
+  }
+
+  .field {
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr);
+    align-items: center;
+    gap: var(--spacing-m);
+    font-size: var(--text-s);
+  }
+
+  .level {
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr) 2.5rem;
+    align-items: center;
+    gap: var(--spacing-m);
+    font-size: var(--text-s);
+
+    & input {
+      min-width: 0;
+      accent-color: var(--color-action);
+
+      &:disabled {
+        opacity: 0.4;
+      }
+    }
+
+    & output {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .select {
+    min-width: 0;
+    padding: var(--spacing-s) var(--spacing-m);
+    border: 1px solid var(--color-border);
+    corner-shape: bevel;
+    border-radius: 0 0 var(--notch) 0;
+    background: var(--color-surface);
+    font-size: var(--text-s);
+    color: var(--color-text);
+
+    &:focus-visible {
+      border-color: var(--color-action);
+    }
+  }
+
+  .mirror {
+    align-self: flex-start;
+  }
+
+  .error {
+    padding: var(--spacing-s) var(--spacing-m);
+    border: 1px solid var(--color-attention);
+    font-size: var(--text-s);
+    color: var(--color-attention);
+  }
+}

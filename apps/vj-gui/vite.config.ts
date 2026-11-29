@@ -8,6 +8,7 @@ import { vjGuiTextStateApiPlugin } from './server/textstate/textstate-api-plugin
 import { vjGuiScenesApiPlugin } from './server/catalog/scenes-api-plugin';
 import { vjGuiThumbnailsPlugin } from './server/catalog/thumbnails-plugin';
 import { vjGuiUsageApiPlugin } from './server/usage/usage-api-plugin';
+import { vjGuiCameraApiPlugin } from './server/camera/camera-api-plugin';
 
 loadDotEnv();
 
@@ -20,6 +21,7 @@ export default defineConfig({
     vjGuiEffectsApiPlugin(),
     vjGuiThumbnailsPlugin(),
     vjGuiUsageApiPlugin(),
+    vjGuiCameraApiPlugin(),
   ],
   resolve: {
     alias: {
