@@ -1,9 +1,6 @@
 import type { PtzDirection, PtzRequest } from '@domain/camera/camera';
 
-/**
- * The camera follows its latest `start` and any `stop` halts everything, so
- * holding two arrows means re-sending the one still held when the other lets go.
- */
+// Any `stop` halts the camera, so releasing one of two held arrows re-sends the other's `start`.
 export function createPtzHold(send: (request: PtzRequest) => void): {
   press: (direction: PtzDirection) => void;
   release: (direction: PtzDirection) => void;

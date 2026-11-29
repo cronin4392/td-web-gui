@@ -31,9 +31,7 @@ export function parseDigestChallenge(header: string | undefined): DigestChalleng
   };
 }
 
-/** The same scheme serves HTTP (RFC 7616) and RTSP (RFC 2326): only the method
- * and the URI differ. Dahua cameras omit `qop` on RTSP and send `qop="auth"`
- * on HTTP, so both forms are needed. */
+// Dahua omits `qop` on RTSP and sends `qop="auth"` on HTTP, so both response forms are needed.
 export function digestAuthorization(
   challenge: DigestChallenge,
   creds: Credentials,

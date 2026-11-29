@@ -24,8 +24,7 @@ const ARROWS: { direction: PtzDirection; label: string; glyph: string; key: stri
   { direction: 'Right', label: 'Pan right', glyph: '▶', key: 'ArrowRight' },
 ];
 
-/** Opening the dialog switches the camera here, since editing a profile only
- * shows while it runs; the rig lives on the Night profile. */
+/** Edits to a profile only show while it runs, and the rig runs on Night. */
 const DEFAULT_PROFILE: Profile = 'night';
 /** The sub stream is off on this camera; the main one is the picture being tuned anyway. */
 const DEFAULT_STREAM: StreamSubtype = 'main';

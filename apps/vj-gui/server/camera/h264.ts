@@ -41,8 +41,7 @@ function annexB(nals: Uint8Array[]): Uint8Array {
   return out;
 }
 
-/** RFC 6184 depacketizer: single NAL units, STAP-A, and FU-A, grouped into
- * access units by RTP timestamp and the marker bit. */
+/** RFC 6184: single NAL units, STAP-A and FU-A, grouped by RTP timestamp and the marker bit. */
 export function createH264Depacketizer(
   onAccessUnit: (au: AccessUnit) => void,
   parameterSets: Uint8Array[] = [],

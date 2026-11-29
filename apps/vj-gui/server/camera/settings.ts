@@ -38,8 +38,7 @@ export function profileMode(config: Map<string, string>): ProfileMode {
   return PROFILE_BY_INDEX[activeProfileIndex(config)]!;
 }
 
-/** Under Schedule and Day/Night the running profile depends on the clock or the
- * light sensor, which CGI doesn't report, so the Day slot is edited then. */
+// CGI doesn't report which profile Schedule or Day/Night is running, so the Day slot stands in.
 export function activeProfileIndex(config: Map<string, string>): number {
   const index = Number(config.get('VideoInMode[0].Config[0]'));
   return index >= 0 && index <= 2 ? index : 0;
@@ -80,8 +79,7 @@ export function settingsFromConfig(config: Map<string, string>): CameraSettings 
   };
 }
 
-/** The `setConfig` fields for a patch, aimed at profile `p` — the one the patch
- * itself selects when it names a profile, otherwise the running one. */
+// A patch that names a profile edits that profile, so its values land where they will show.
 export function patchFields(patch: CameraSettingsPatch, running: number): Record<string, string> {
   const fields: Record<string, string> = {};
   let p = running;

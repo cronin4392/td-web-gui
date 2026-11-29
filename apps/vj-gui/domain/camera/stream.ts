@@ -1,10 +1,4 @@
-/**
- * The wire between the server's RTSP relay and the browser's decoder: a byte
- * stream of records, each a 4-byte big-endian length, a kind byte, a 4-byte
- * 90 kHz timestamp, and the payload. The first record is `config`; every
- * `key` carries its SPS and PPS in Annex B form, so a decoder can start there.
- */
-
+// Every `key` carries its SPS and PPS in Annex B form, so a decoder can start at any of them.
 export type StreamRecordKind = 'config' | 'key' | 'delta';
 
 export interface StreamRecord {

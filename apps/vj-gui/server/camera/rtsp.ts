@@ -43,8 +43,7 @@ export function resolveControl(base: string, control: string): string {
   return base.endsWith('/') ? base + control : `${base}/${control}`;
 }
 
-/** The first `m=video` section: its codec, control URL, and any in-band
- * parameter sets. `base` is the Content-Base the DESCRIBE answered with. */
+/** `base` is the Content-Base the DESCRIBE answered with. */
 export function parseSdp(sdp: string, base: string): SdpVideo | undefined {
   const sections = sdp.split(/^(?=m=)/m);
   for (const section of sections) {

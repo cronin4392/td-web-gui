@@ -37,9 +37,7 @@ function isSubtype(x: string | null): x is StreamSubtype {
   return x !== null && x in STREAM_SUBTYPES;
 }
 
-/** Relays access units as stream records. Nothing goes out before the first
- * keyframe, which also names the codec; a browser that can't keep up loses
- * frames up to the next keyframe rather than falling ever further behind. */
+// A browser that can't keep up loses frames up to the next keyframe rather than fall ever further behind.
 function createRelay(res: ServerResponse): (au: AccessUnit) => void {
   let configSent = false;
   let awaitingKey = true;
