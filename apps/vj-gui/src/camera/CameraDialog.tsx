@@ -141,7 +141,11 @@ export function CameraPanel(props: {
             const arrow = arrowFor(event.key);
             if (arrow) hold.release(arrow.direction);
           }}
-          onBlur={() => hold.releaseAll()}
+          onFocusOut={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+              hold.releaseAll();
+            }
+          }}
         >
           <canvas ref={canvas} class={styles.video} />
           <Show when={overlay()}>{(text) => <p class={styles.overlay}>{text()}</p>}</Show>

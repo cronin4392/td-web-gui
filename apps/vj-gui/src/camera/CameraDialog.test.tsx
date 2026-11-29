@@ -143,6 +143,22 @@ describe('CameraPanel', () => {
     ]);
   });
 
+  it('keeps holding an arrow button pressed after the view had focus', async () => {
+    const { api, ptz } = fakeApi();
+    const el = mount(api, fakeStream().createStream);
+    const stage = el.querySelector<HTMLElement>('[aria-label^="Camera view"]')!;
+    const right = el.querySelector<HTMLButtonElement>('button[aria-label="Pan right"]')!;
+    right.setPointerCapture = () => undefined;
+    stage.focus();
+    right.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    right.focus();
+    await tick();
+    expect(ptz).toEqual([{ direction: 'Right', action: 'start' }]);
+    right.blur();
+    await tick();
+    expect(ptz.at(-1)).toEqual({ direction: 'Right', action: 'stop' });
+  });
+
   it('drives the camera from the arrow keys while the view is focused', async () => {
     const { api, ptz } = fakeApi();
     const el = mount(api, fakeStream().createStream);
