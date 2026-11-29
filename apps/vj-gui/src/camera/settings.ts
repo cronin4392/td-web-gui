@@ -53,7 +53,7 @@ export function createCameraSettingsStore(
   async function flush(): Promise<void> {
     timer = undefined;
     if (saving) {
-      schedule();
+      if (!disposed) schedule();
       return;
     }
     const patch = pending;
@@ -72,6 +72,7 @@ export function createCameraSettingsStore(
       if (fresh && !disposed) show(fresh);
     } finally {
       saving = false;
+      if (disposed && hasPending()) void flush();
     }
   }
 
@@ -93,7 +94,7 @@ export function createCameraSettingsStore(
     },
     update(patch) {
       const current = settings();
-      if (!current) return;
+      if (!current || disposed) return;
       setSettings(applied(current, patch));
       pending = merge(pending, patch);
       schedule();
@@ -101,6 +102,7 @@ export function createCameraSettingsStore(
     dispose() {
       disposed = true;
       if (timer !== undefined) clearTimeout(timer);
+      if (!saving && hasPending()) void flush();
     },
   };
 }

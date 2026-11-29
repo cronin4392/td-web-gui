@@ -92,6 +92,40 @@ describe('createCameraSettingsStore', () => {
     store.dispose();
   });
 
+  it('sends an edit still waiting out the pause when disposed, and ignores later ones', async () => {
+    const { api, saved } = fakeApi();
+    const store = createCameraSettingsStore(api);
+    await store.load();
+    store.update({ picture: { brightness: 80 } });
+    store.dispose();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(saved).toEqual([{ picture: { brightness: 80 } }]);
+    store.update({ profile: 'night' });
+    await vi.advanceTimersByTimeAsync(200);
+    expect(saved).toHaveLength(1);
+  });
+
+  it('sends an edit made during an in-flight save once that save lands, even after dispose', async () => {
+    const { api, saved } = fakeApi();
+    let release: (() => void) | undefined;
+    const prompt = api.saveSettings;
+    api.saveSettings = (patch) =>
+      release
+        ? prompt(patch)
+        : new Promise((resolve) => {
+            release = () => resolve(prompt(patch));
+          });
+    const store = createCameraSettingsStore(api);
+    await store.load();
+    store.update({ picture: { gamma: 1 } });
+    await vi.advanceTimersByTimeAsync(200);
+    store.update({ picture: { gamma: 2 } });
+    store.dispose();
+    release!();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(saved.map((p) => p.picture?.gamma)).toEqual([1, 2]);
+  });
+
   it('shows the camera values again after a failed save', async () => {
     const { api } = fakeApi({ fail: true });
     const store = createCameraSettingsStore(api);
