@@ -107,7 +107,22 @@ export function TextPanel(props: {
           pressed={showInfoOpen()}
           onClick={() => setShowInfoOpen(true)}
         >
-          ⓘ
+          <svg
+            viewBox="0 0 16 16"
+            width="14"
+            height="14"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            aria-hidden="true"
+          >
+            <circle cx="8" cy="8" r="4.25" />
+            <circle cx="8" cy="8" r="1.5" />
+            <path
+              stroke-width="2"
+              d="M8 1.5v2.25M8 12.25v2.25M1.5 8h2.25M12.25 8h2.25M3.4 3.4l1.6 1.6M11 11l1.6 1.6M3.4 12.6l1.6-1.6M11 5l1.6-1.6"
+            />
+          </svg>
         </PanelHeaderButton>
       </PanelHeader>
       <ShowInfoDialog
