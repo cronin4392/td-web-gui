@@ -1,5 +1,5 @@
 import { For, createSignal, onCleanup, type JSX } from 'solid-js';
-import { menuPosition, type MenuItems } from './menu';
+import { menuPosition, type MenuItems, type Point } from './menu';
 import styles from './ContextMenu.module.css';
 
 export type { MenuAction, MenuItems } from './menu';
@@ -13,7 +13,7 @@ function isTextEntry(target: EventTarget | null): boolean {
 }
 
 export interface ContextMenu {
-  open: (event: MouseEvent, items: MenuItems) => void;
+  open: (event: MouseEvent, items: MenuItems, anchor?: Point) => void;
   element: JSX.Element;
 }
 
@@ -59,7 +59,7 @@ export function createContextMenu(options: { overTextEntry?: boolean } = {}): Co
     document.removeEventListener('click', swallowDismissingClick, true);
   });
 
-  function open(event: MouseEvent, next: MenuItems): void {
+  function open(event: MouseEvent, next: MenuItems, anchor?: Point): void {
     // An item with nothing to offer lets the event through to whatever menu the
     // panel behind it has.
     if (next.length === 0) return;
@@ -75,7 +75,7 @@ export function createContextMenu(options: { overTextEntry?: boolean } = {}): Co
 
     const box = menu.getBoundingClientRect();
     const at = menuPosition(
-      { x: event.clientX, y: event.clientY },
+      anchor ?? { x: event.clientX, y: event.clientY },
       { width: box.width, height: box.height },
       { width: window.innerWidth, height: window.innerHeight },
     );

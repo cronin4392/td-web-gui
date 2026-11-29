@@ -3,6 +3,7 @@ import { PanelHeaderButton } from '@/ui/PanelHeader';
 import type { UsageSort } from '@/usage/createUsageSort';
 import { UsageSortButton } from '@/usage/UsageSortButton';
 import styles from './PickerToolbar.module.css';
+import { EyeIcon } from '@/ui/EyeIcon';
 
 export function PickerToolbar(props: {
   refreshing: boolean;
@@ -11,6 +12,7 @@ export function PickerToolbar(props: {
   error?: string;
   onRefresh: () => void;
   onToggleShowHidden: () => void;
+  children?: JSX.Element;
 }): JSX.Element {
   return (
     <>
@@ -27,8 +29,9 @@ export function PickerToolbar(props: {
         pressed={props.showHidden}
         onClick={() => props.onToggleShowHidden()}
       >
-        ◉
+        <EyeIcon open />
       </PanelHeaderButton>
+      {props.children}
       <UsageSortButton usage={props.usage} />
     </>
   );

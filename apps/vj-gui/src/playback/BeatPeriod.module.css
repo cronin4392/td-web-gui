@@ -3,5 +3,6 @@
      without reaching into RadioButton's DOM. */
   .periods {
     grid-auto-columns: minmax(2rem, max-content);
+    --radio-font-size: var(--text-s);
   }
 }

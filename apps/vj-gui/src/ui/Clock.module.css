@@ -1,0 +1,8 @@
+@layer components {
+  .clock {
+    font-family: var(--font-mono);
+    font-size: var(--text-s);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text);
+  }
+}

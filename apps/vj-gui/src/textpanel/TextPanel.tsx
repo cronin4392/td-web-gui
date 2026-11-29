@@ -14,6 +14,7 @@ import { PhraseListPanel } from './PhraseListPanel';
 import { SearchPanel } from './SearchPanel';
 import { COLLAPSED_SLOTS, expandedSlots, isOverridden } from './slots';
 import styles from './TextPanel.module.css';
+import { Icon } from '@/ui/Icon';
 
 const slotLabel = (slot: number) => `Text ${slot + 1}`;
 
@@ -107,7 +108,14 @@ export function TextPanel(props: {
           pressed={showInfoOpen()}
           onClick={() => setShowInfoOpen(true)}
         >
-          ⓘ
+          <Icon>
+            <circle cx="8" cy="8" r="4.5" />
+            <circle cx="8" cy="8" r="1.5" />
+            <path
+              stroke-width="2"
+              d="M8 1v2.5M8 12.5V15M1 8h2.5M12.5 8H15M3.05 3.05l1.77 1.77M11.18 11.18l1.77 1.77M3.05 12.95l1.77-1.77M11.18 4.82l1.77-1.77"
+            />
+          </Icon>
         </PanelHeaderButton>
       </PanelHeader>
       <ShowInfoDialog

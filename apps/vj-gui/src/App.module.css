@@ -11,8 +11,9 @@
       2fr
       [scenes-end];
     /* The scene picker takes the top of the space the previews leave; the rest
-       of the panels auto-flow across the row below it, in JSX order. */
-    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+       of the panels auto-flow across the row below it, in JSX order, and the
+       status bar spans the last row. */
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto;
     gap: var(--spacing-m);
     height: 100%;
     overflow: hidden;
@@ -22,14 +23,18 @@
     background-color: var(--color-surface);
   }
 
-  /* A full-height column, so the panels start beside it. */
+  /* A full-height column above the status bar, so the panels start beside it. */
   .previews {
     grid-column: previews;
-    grid-row: 1 / -1;
+    grid-row: 1 / -2;
   }
 
   /* The only panel wider than one column. */
   .scenes {
     grid-column: scenes;
+  }
+
+  .status {
+    grid-column: 1 / -1;
   }
 }

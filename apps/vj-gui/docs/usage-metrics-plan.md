@@ -220,7 +220,7 @@ score      = Σ weight over Plays of at least 3 s
 - **A Usage sort mode** in the Scene picker (beside Rank, within the current
   Tag), the Effect picker (beside name order) and the Color picker (within each
   Color group tab). Scores are fetched when a picker opens.
-- **Usage by layer** — a dialog opened from the Tools header: one column per
+- **Usage by layer** — a dialog opened from the Scene picker's header: one column per
   Layer, one row per place, each cell the Scene or Effect holding that place on
   that Layer with its score in decayed minutes. Scored per Layer, so the same
   Scene can place first on one Layer and last on another. A Z layer gets a column

@@ -13,6 +13,7 @@ import { emptyCatalog, type Catalog, type Scene } from '@domain/catalog/scene';
 import { createCatalogPicker } from './createCatalogPicker';
 import { usePlayback } from '@/playback/PlaybackProvider';
 import { createUsageSort } from '@/usage/createUsageSort';
+import { UsageByLayer } from '@/usage/UsageByLayer';
 import { PickerToolbar } from './PickerToolbar';
 import { PanelHeader } from '@/ui/PanelHeader';
 import { RadioButton } from '@/ui/RadioButton';
@@ -167,7 +168,9 @@ export function SceneSelector(props: { class?: string }): JSX.Element {
           error={picker.error()}
           onRefresh={() => void picker.refresh()}
           onToggleShowHidden={() => picker.toggleShowHidden()}
-        />
+        >
+          <UsageByLayer />
+        </PickerToolbar>
       </PanelHeader>
 
       <div class={styles.scenes}>
