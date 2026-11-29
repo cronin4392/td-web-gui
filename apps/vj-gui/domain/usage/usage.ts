@@ -7,9 +7,10 @@ export const LOST_REPORT_MS = 90_000;
 export const IDLE_PAUSE_MS = 5 * 60_000;
 export const SHOW_CONTINUES_WITHIN_MS = 60 * 60_000;
 
-export const USAGE_KINDS = ['scene', 'effect', 'scheme'] as const;
+export const TOX_KINDS = ['scene', 'effect'] as const;
+export type ToxKind = (typeof TOX_KINDS)[number];
+export const USAGE_KINDS = [...TOX_KINDS, 'scheme'] as const;
 export type UsageKind = (typeof USAGE_KINDS)[number];
-export type ToxKind = Exclude<UsageKind, 'scheme'>;
 
 export interface LayerReport {
   layer: string;
@@ -41,6 +42,10 @@ export function isOn(level: number): boolean {
 
 export function isUsageKind(x: unknown): x is UsageKind {
   return (USAGE_KINDS as readonly unknown[]).includes(x);
+}
+
+export function isToxKind(x: unknown): x is ToxKind {
+  return (TOX_KINDS as readonly unknown[]).includes(x);
 }
 
 function isLayerReport(x: unknown): x is LayerReport {
@@ -85,11 +90,7 @@ export type LayerScores = Record<string, LayerEntry[]>;
 function isLayerEntry(x: unknown): x is LayerEntry {
   if (typeof x !== 'object' || x === null) return false;
   const e = x as Record<string, unknown>;
-  return (
-    (e.kind === 'scene' || e.kind === 'effect') &&
-    typeof e.name === 'string' &&
-    typeof e.score === 'number'
-  );
+  return isToxKind(e.kind) && typeof e.name === 'string' && typeof e.score === 'number';
 }
 
 export function isLayerScores(x: unknown): x is LayerScores {

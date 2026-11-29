@@ -8,13 +8,16 @@ import {
 } from '../../domain/usage/score';
 import {
   SHOW_CONTINUES_WITHIN_MS,
+  TOX_KINDS,
   type ToxKind,
   type LayerScores,
   type UsageKind,
   type UsageScores,
 } from '../../domain/usage/usage';
-import { catalogDbPath, openCatalogDb, type TableColumns } from '../platform/catalog-db';
+import { catalogDbPath, columnsOf, openCatalogDb, type TableColumns } from '../platform/catalog-db';
 import type { SpanSink } from './tracker';
+
+const TOX_KIND_LIST = TOX_KINDS.map((kind) => `'${kind}'`).join(', ');
 
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS shows (
@@ -25,7 +28,7 @@ const SCHEMA = `
   CREATE TABLE IF NOT EXISTS spans (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     show_id    INTEGER NOT NULL REFERENCES shows(id),
-    kind       TEXT NOT NULL CHECK (kind IN ('scene', 'effect')),
+    kind       TEXT NOT NULL CHECK (kind IN (${TOX_KIND_LIST})),
     name       TEXT NOT NULL,
     layer      TEXT NOT NULL,
     layout     TEXT NOT NULL,
@@ -71,8 +74,7 @@ export function usageDbPath(): string {
 export function openUsageDb(path: string): DatabaseSync {
   const db = openCatalogDb(path, COLUMNS, SCHEMA);
   for (const [table, columns] of Object.entries(COLUMNS)) {
-    const live = db.prepare('SELECT name FROM pragma_table_info(?)').all(table);
-    const names = new Set(live.map((column) => String(column.name)));
+    const names = new Set(columnsOf(db, table));
     const missing = Object.keys(columns).filter((name) => !names.has(name));
     if (missing.length === 0) continue;
     db.close();
