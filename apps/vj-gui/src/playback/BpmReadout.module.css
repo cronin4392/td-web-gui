@@ -20,7 +20,6 @@
   }
 
   .unit {
-    font-size: var(--text-s);
     color: var(--color-label);
   }
 

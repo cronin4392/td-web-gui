@@ -11,7 +11,8 @@
       2fr
       [scenes-end];
     /* The scene picker takes the top of the space the previews leave; the rest
-       of the panels auto-flow across the row below it, in JSX order. */
+       of the panels auto-flow across the row below it, in JSX order, and the
+       status bar spans the last row. */
     grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto;
     gap: var(--spacing-m);
     height: 100%;
@@ -25,7 +26,7 @@
   /* A full-height column above the status bar, so the panels start beside it. */
   .previews {
     grid-column: previews;
-    grid-row: 1 / 3;
+    grid-row: 1 / -2;
   }
 
   /* The only panel wider than one column. */

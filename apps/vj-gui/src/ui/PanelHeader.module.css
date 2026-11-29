@@ -61,7 +61,7 @@
     }
   }
 
-  /* `.label` exists because `text-box` can't trim a grid's anonymous text item. */
+  /* `.label` gives text a box `text-box` can trim; an icon in it goes block so it isn't set on a text baseline. */
   .label > svg {
     display: block;
   }
