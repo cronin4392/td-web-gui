@@ -350,6 +350,76 @@ The camera still answers `getConfig&name=VideoInOptions`. ✅
 - **Write the split configs above instead.** They're what the web UI reads, and
   the spec marks `VideoInOptions` as superseded. 📄 Writing it wasn't tested.
 
+## Video
+
+### Streams
+
+The camera encodes the sensor twice. The **main stream** is the full picture,
+1080p H.264 here. The **sub stream** is a second, smaller encode of the same
+image (lower resolution and bitrate) meant for previews, mobile apps and
+multi-camera views, so that a viewer which only needs a thumbnail doesn't pull
+the full stream. Each is enabled and configured on its own under Setup → Camera
+→ Video. 👁
+
+| Stream | `subtype` | Notes                                                      |
+| ------ | --------- | ---------------------------------------------------------- |
+| Main   | `0`       | Always on. 1080p H.264 at about 4 Mbit/s as configured. ✅ |
+| Sub    | `1`       | Answers `404 Not Found` here. ⚠️ Presumably off in the UI  |
+
+- **A sub stream the camera won't serve answers RTSP `DESCRIBE` with
+  `404 Not Found`.** ✅ That this is the Video → Sub Stream "Enable" box was not
+  checked. ⚠️
+- The RTSP `rtpmap` names the encoding. Only H.264 was checked; H.265 and MJPEG
+  are offered in the UI for the sub stream. 👁
+
+### RTSP
+
+```
+rtsp://<host>:554/cam/realmonitor?channel=1&subtype=<0|1>
+```
+
+- **Auth:** digest, the same scheme as the CGI, inside the RTSP exchange. The
+  camera's RTSP challenge carries no `qop`, so the response is the plain
+  `MD5(HA1:nonce:HA2)` form. ✅
+- **Transport:** `SETUP` accepts `RTP/AVP/TCP;unicast;interleaved=0-1`, after
+  which RTP arrives on the same socket as `$`-framed packets. `DESCRIBE` answers
+  with a `Content-Base` ending in `/`, and the video track's `a=control` is
+  relative to it (`trackID=0`). ✅
+- **Keepalive:** the `Session` header carries a `timeout` (60 s). A session with
+  no request inside it is dropped; `GET_PARAMETER` is enough. ✅
+- **H.264 packetization** is standard RFC 6184: single NAL units, STAP-A and
+  FU-A, with the SPS and PPS also given as `sprop-parameter-sets` in the SDP.
+  ✅
+
+### Playing it in a browser
+
+A browser cannot open RTSP itself, and `<video src>` cannot play it, so
+something has to translate. The camera's own web UI does the whole job in page
+code 👁: it opens a WebSocket to `/rtspoverwebsocket`, speaks RTSP over it
+(authenticating as above with the login you typed), depacketizes the H.264 in a
+worker, remuxes it to fragmented MP4 and appends that to a `MediaSource`. The
+result is the `blob:` URL on its `<video id="videoplayer">`. It takes that
+route for H.264 above 921 600 pixels (1080p is); smaller or H.265 streams it
+decodes with an asm.js ffmpeg onto a canvas instead. The `OCX` play mode on the
+login page is a leftover. (Read from `/jsCore/h5player.js` and
+`/module/videoWorker.js`.)
+
+Any other client needs the same pieces, wherever it puts them:
+
+1. **An RTSP client** doing DESCRIBE → SETUP → PLAY with interleaved transport
+   and the keepalive above. Running it on a server keeps the login out of the
+   page; running it in the page over `/rtspoverwebsocket` needs no server.
+2. **A depacketizer** turning the RTP into access units, grouped by RTP
+   timestamp and the marker bit, with the SPS and PPS placed before each
+   keyframe so decoding can start at any of them. The SPS bytes 1–3 give the
+   codec string, `avc1.PPCCLL`.
+3. **A decoder.** WebCodecs `VideoDecoder` takes those access units directly as
+   Annex B `EncodedVideoChunk`s and hands back frames to draw on a canvas; it
+   needs a secure context (`localhost` or `https`). Media Source Extensions
+   need the extra fragmented-MP4 remux but work on plain `http`.
+
+Rotating the picture 90°/270° drops every RTSP session, as noted under Picture.
+
 ## Sources
 
 - **The camera itself, 2026-11-29:**
