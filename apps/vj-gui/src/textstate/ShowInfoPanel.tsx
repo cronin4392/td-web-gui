@@ -6,45 +6,27 @@ import { adjustReorderTarget, dropIndexForRow, hasDragMime } from '@/ui/dnd';
 import { PanelHeader, PanelHeaderButton } from '@/ui/PanelHeader';
 import type { ShowEditor } from './show-editor';
 import styles from './ShowInfoPanel.module.css';
+import { Icon } from '@/ui/Icon';
 
 const ROW_MIME = 'application/x-td-show-row';
 
 function GripIcon(): JSX.Element {
   return (
-    <svg
-      viewBox="0 0 16 16"
-      width="14"
-      height="14"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.5"
-      stroke-linecap="round"
-      aria-hidden="true"
-    >
+    <Icon stroke-linecap="round">
       <path d="M3 4h10M3 8h10M3 12h10" />
-    </svg>
+    </Icon>
   );
 }
 
 function EyeIcon(props: { open: boolean }): JSX.Element {
   return (
-    <svg
-      viewBox="0 0 16 16"
-      width="14"
-      height="14"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.5"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"
-    >
+    <Icon stroke-linecap="round" stroke-linejoin="round">
       <path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z" />
       <circle cx="8" cy="8" r="2" />
       <Show when={!props.open}>
         <path d="M2.5 13.5l11-11" />
       </Show>
-    </svg>
+    </Icon>
   );
 }
 

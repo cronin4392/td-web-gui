@@ -8,6 +8,7 @@ import { FullscreenButton } from './ui/FullscreenButton';
 import { PanelHeaderButton } from './ui/PanelHeader';
 import { LiveToggle } from './usage/LiveToggle';
 import styles from './StatusBar.module.css';
+import { Icon } from './ui/Icon';
 
 const LINKS: MenuItems = [
   { label: 'Router', url: 'http://192.168.8.1/' },
@@ -28,17 +29,9 @@ function LinksMenu(): JSX.Element {
           menu.open(event, LINKS, { x: box.left, y: box.top });
         }}
       >
-        <svg
-          viewBox="0 0 16 16"
-          width="14"
-          height="14"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.5"
-          aria-hidden="true"
-        >
+        <Icon>
           <path d="M2 4h12M2 8h12M2 12h12" />
-        </svg>
+        </Icon>
       </PanelHeaderButton>
       {menu.element}
     </>
