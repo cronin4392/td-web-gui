@@ -92,6 +92,18 @@ describe('createCameraSettingsStore', () => {
     store.dispose();
   });
 
+  it('shows the camera values again after a failed save', async () => {
+    const { api } = fakeApi({ fail: true });
+    const store = createCameraSettingsStore(api);
+    await store.load();
+    store.update({ picture: { contrast: 70 } });
+    expect(store.settings()!.picture.contrast).toBe(70);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(store.error()).toMatch(/refused/);
+    expect(store.settings()!.picture.contrast).toBe(50);
+    store.dispose();
+  });
+
   it('surfaces a failed save and a failed load', async () => {
     const { api } = fakeApi({ fail: true });
     const store = createCameraSettingsStore(api);

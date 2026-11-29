@@ -44,6 +44,12 @@ export function createCameraSettingsStore(
     setError(err instanceof Error ? err.message : String(err));
   }
 
+  const hasPending = () => Object.keys(pending).length > 0;
+
+  function show(fresh: CameraSettings): void {
+    setSettings(hasPending() ? applied(fresh, pending) : fresh);
+  }
+
   async function flush(): Promise<void> {
     timer = undefined;
     if (saving) {
@@ -56,11 +62,14 @@ export function createCameraSettingsStore(
     try {
       const fresh = await api.saveSettings(patch);
       if (!disposed) {
-        setSettings(Object.keys(pending).length ? applied(fresh, pending) : fresh);
+        show(fresh);
         setError(undefined);
       }
     } catch (err) {
-      if (!disposed) fail(err);
+      if (disposed) return;
+      fail(err);
+      const fresh = await api.fetchSettings().catch(() => undefined);
+      if (fresh && !disposed) show(fresh);
     } finally {
       saving = false;
     }
