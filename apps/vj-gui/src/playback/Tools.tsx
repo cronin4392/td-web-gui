@@ -1,8 +1,3 @@
-/**
- * The narrow right-hand column: the Color schemes and audio bands the Input
- * project owns. Renders inside `InputProvider`.
- */
-
 import type { JSX } from 'solid-js';
 import { AudioMeter } from './AudioMeter';
 import { ColorSelector } from './ColorSelector';
