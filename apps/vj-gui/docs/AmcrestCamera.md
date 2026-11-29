@@ -1,13 +1,9 @@
 # Amcrest PTZ camera
 
-The wireless pan/tilt camera on the rig is an **Amcrest IP2M-841B-V3** at
-`192.168.8.202`: 1080p, pan/tilt only, no zoom or focus. Its firmware is
-2.800.0000000.14.R, built 2021-05-29. Amcrest firmware is Dahua's, so the
-Dahua/Amcrest HTTP API applies.
-
-It is driven from the Input project (`Inputs-32280.toe`) by
-`/project1/Webcam/RtspCam_Wireless`, which reads the RTSP stream and moves the
-camera.
+The wireless pan/tilt camera is an **Amcrest IP2M-841B-V3** at `192.168.8.202`:
+1080p, pan/tilt only, no zoom or focus. Its firmware is 2.800.0000000.14.R,
+built 2021-05-29. Amcrest firmware is Dahua's, so the Dahua/Amcrest HTTP API
+applies.
 
 How much each statement can be trusted:
 
@@ -20,11 +16,9 @@ How much each statement can be trusted:
 
 ## Talking to the camera
 
-- **Endpoint:** plain HTTP `GET` to `http://192.168.8.202/cgi-bin/<file>.cgi?...`.
-  ✅
-- **Auth:** HTTP **Digest** with the camera's admin account. ✅ The credentials
-  live on the COMP's `Username` / `Password` parameters; don't copy them
-  anywhere else.
+- **Endpoint:** plain HTTP `GET` to `http://<host>/cgi-bin/<file>.cgi?...`. ✅
+- **Auth:** HTTP **Digest** with the camera's admin account. ✅ Keep the
+  credentials out of tracked files.
 - **Reads** (`getConfig`, `getStatus`, …) return `key=value` lines, one per
   field, e.g. `table.VideoColor[0][1].Brightness=50`. ✅
 - **Snapshot:** `snapshot.cgi?channel=1` returns a JPEG of the current frame.
@@ -42,8 +36,8 @@ camera answers in four ways. ✅
 | 400, body `Error Bad Request!` | Unsupported code, action or value                                             |
 | 200, `key=value` lines         | A read                                                                        |
 
-`webclient_ptz_callbacks` treats anything other than a 200 `OK` as a failure,
-which catches the second and third shapes. It can't catch a silent no-op.
+A client that treats anything but a 200 `OK` as a failure catches the second and
+third shapes. Nothing in the reply reveals a silent no-op.
 
 ## Moving the camera — `ptz.cgi`
 
@@ -57,7 +51,7 @@ each one: ✅
 | Pan / tilt                    | Yes                                                             |
 | Tilt range                    | −4° to 79°                                                      |
 | Speed                         | 1–8                                                             |
-| Presets                       | 1–25 (three exist: `Preset1`–`Preset3`)                         |
+| Presets                       | 1–25                                                            |
 | Tours                         | 1–8                                                             |
 | Absolute / relative moves     | Yes                                                             |
 | Privacy mode                  | Yes                                                             |
@@ -77,7 +71,7 @@ each one: ✅
 
 ### Continuous moves: `start` / `stop`
 
-This is what the TD COMP and the web UI's arrows use. `start` begins a move that
+This is what the camera's own web UI arrows use. `start` begins a move that
 **keeps going until a `stop`**, or until it hits the end of its range.
 
 ```
@@ -90,14 +84,14 @@ This is what the TD COMP and the web UI's arrows use. `start` begins a move that
   **doesn't move**. ✅ The web UI's JSON-RPC calls put speed in `arg1`; that
   doesn't carry over to the CGI.
 - **Change speed with a new `start`.** It changes speed mid-move with no `stop`
-  needed. ✅ `parexec_ptz` does this when `Speed` changes.
+  needed. ✅
 - **One move at a time.** A second `start` replaces the running one: starting
   `Left` during `Up` turned it into a pan. ✅
 - **Any `stop` halts all motion**, whatever `code` it names. ✅
-  - **Consequence for `RtspCam_Wireless`:** with two direction toggles on, the
-    camera follows only the last one turned on.
-  - Turning either toggle off stops the camera, even though the other is still
-    on.
+- **So a client can't hold two directions at once.** The camera follows the
+  latest `start`, and releasing either direction stops it. A client that lets
+  several directions be held has to track them itself and re-send the one still
+  held.
 
 ### Presets
 
@@ -127,8 +121,8 @@ This is what the TD COMP and the web UI's arrows use. `start` begins a move that
 
 - **Tour number `<t>` (1–8) goes in `arg1`.** In `arg2` alone it gets a 400.
   ✅
-- **Tour 1** visits its two stops about 5 s apart. **`StopTour`** halts it where
-  it is. ✅
+- **A tour** visits its presets in turn, pausing at each for its dwell time.
+  **`StopTour`** halts it where it is. ✅
 - **To edit tours,** use the codes `AddTour` / `DelTour` (`arg3` = preset) and
   `ClearTour`, or the `PtzTour` config. 📄
 
@@ -223,7 +217,6 @@ Which profile runs is the **Profile Management** tab, `VideoInMode[0]`:
 | Schedule           | `1`    | `[0, 1]` | **No**: use the web UI          |
 | Day/Night          | `2`    | `[0, 1]` | **No**: use the web UI          |
 
-- **Current setting:** Full Time, Night.
 - **Schedule and Day/Night are web-UI only.** Over CGI, both are rejected:
   - Writing `Config[1]` gets 200 `Error`, so the array can't grow past one entry.
   - `Mode=2` on its own gets 400.
@@ -257,9 +250,9 @@ profile.
 | 270°    | `false` | `2`        |
 
 **Rotating 90°/270° turns the stream portrait (1072×1920) and drops RTSP
-readers.** `Rotate90=1` is clockwise. ✅ TD's `/project1/Webcam/videostreamin1`
-warned "Failed to open file" until the rotation was undone, then recovered on
-its own.
+readers.** `Rotate90=1` is clockwise. ✅ An open RTSP reader failed with
+"Failed to open file" until the rotation was undone, then reconnected on its
+own.
 
 Some keys are stored but have no UI on this model; all are writable, but their
 effect is unchecked ⚠️:
@@ -360,12 +353,10 @@ The camera still answers `getConfig&name=VideoInOptions`. ✅
 ## Sources
 
 - **The camera itself, 2026-11-29:**
-  - Every call above, made over CGI from TouchDesigner with the COMP's
-    credentials, each checked by reading it back or with `getStatus`.
+  - Every call above, made over CGI with digest auth, each checked by reading
+    it back or with `getStatus`.
   - The web UI's scripts: `/jsCore/modules/ptzControl.js`,
     `/jsCore/modules/ptzSetting.js` and `/js/cameraNewConfig.js`.
-- **The TD COMP:** `/project1/Webcam/RtspCam_Wireless` in `Inputs-32280.toe`,
-  i.e. `parexec_ptz` and `webclient_ptz_callbacks`.
 - **[API of HTTP Protocol Specification V3.26](https://cdn.shopify.com/s/files/1/0747/5383/5293/files/HTTP_API_3.26.pdf)**
   (Dahua family, 2023): §8.1 PTZ, §5.1–5.8 camera settings.
 - **[Amcrest HTTP Protocol API Specifications Rev 2.12](https://support.amcrest.com/hc/en-us/article_attachments/360012029291)**

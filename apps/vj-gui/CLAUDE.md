@@ -149,6 +149,13 @@ must agree spelling-for-spelling; nothing checks it.
 Loading a scene bypasses parameters entirely — the web calls each SceneLoader
 process directly rather than going through the GUI project.
 
+## The PTZ camera
+
+The Amcrest pan/tilt camera has its own HTTP API, documented and tested call by
+call in `docs/AmcrestCamera.md`. Read it before writing camera control. Several
+calls reply `OK` and do nothing. A second `start` replaces the running move, and
+any `stop` halts all motion.
+
 ## Testing
 
 Tests live beside their subject. Server plugins run against a temp SQLite file;
