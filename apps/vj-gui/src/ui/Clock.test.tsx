@@ -16,7 +16,7 @@ function mount(): HTMLTimeElement {
   return host.querySelector('time')!;
 }
 
-it('updates once, on the minute', () => {
+it('waits for the minute before updating', () => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date(2026, 0, 1, 9, 41, 50));
   const time = mount();
