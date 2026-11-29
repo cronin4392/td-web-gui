@@ -30,7 +30,7 @@ function LinksMenu(): JSX.Element {
         }}
       >
         <Icon>
-          <path d="M2 4h12M2 8h12M2 12h12" />
+          <path d="M1 3.5h14M1 8h14M1 12.5h14" />
         </Icon>
       </PanelHeaderButton>
       {menu.element}

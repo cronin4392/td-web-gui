@@ -6,8 +6,8 @@ import { Icon } from '@/ui/Icon';
 function CameraIcon(): JSX.Element {
   return (
     <Icon stroke-linejoin="round">
-      <rect x="1.5" y="4.5" width="9" height="7" />
-      <path d="M10.5 7.5l4-2v5l-4-2z" />
+      <rect x="1.75" y="3.5" width="8.75" height="9" />
+      <path d="M10.5 7l3.75-2.25v6.5L10.5 9z" />
     </Icon>
   );
 }

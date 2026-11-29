@@ -30,8 +30,8 @@ export function PickerToolbar(props: {
         onClick={() => props.onToggleShowHidden()}
       >
         <Icon stroke-linejoin="round">
-          <path d="M1 8s2.5-4.5 7-4.5S15 8 15 8s-2.5 4.5-7 4.5S1 8 1 8z" />
-          <circle cx="8" cy="8" r="2" />
+          <path d="M1.75 8s2.5-4.75 6.25-4.75S14.25 8 14.25 8s-2.5 4.75-6.25 4.75S1.75 8 1.75 8z" />
+          <circle cx="8" cy="8" r="2.25" />
         </Icon>
       </PanelHeaderButton>
       {props.children}

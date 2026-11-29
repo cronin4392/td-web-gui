@@ -13,7 +13,7 @@ const ROW_MIME = 'application/x-td-show-row';
 function GripIcon(): JSX.Element {
   return (
     <Icon stroke-linecap="round">
-      <path d="M3 4h10M3 8h10M3 12h10" />
+      <path d="M1.75 3.5h12.5M1.75 8h12.5M1.75 12.5h12.5" />
     </Icon>
   );
 }
@@ -21,10 +21,10 @@ function GripIcon(): JSX.Element {
 function EyeIcon(props: { open: boolean }): JSX.Element {
   return (
     <Icon stroke-linecap="round" stroke-linejoin="round">
-      <path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z" />
-      <circle cx="8" cy="8" r="2" />
+      <path d="M1.75 8S4.25 3.25 8 3.25 14.25 8 14.25 8 11.75 12.75 8 12.75 1.75 8 1.75 8Z" />
+      <circle cx="8" cy="8" r="2.25" />
       <Show when={!props.open}>
-        <path d="M2.5 13.5l11-11" />
+        <path d="M1.75 14.25l12.5-12.5" />
       </Show>
     </Icon>
   );

@@ -109,11 +109,11 @@ export function TextPanel(props: {
           onClick={() => setShowInfoOpen(true)}
         >
           <Icon>
-            <circle cx="8" cy="8" r="4.25" />
+            <circle cx="8" cy="8" r="4.5" />
             <circle cx="8" cy="8" r="1.5" />
             <path
               stroke-width="2"
-              d="M8 1.5v2.25M8 12.25v2.25M1.5 8h2.25M12.25 8h2.25M3.4 3.4l1.6 1.6M11 11l1.6 1.6M3.4 12.6l1.6-1.6M11 5l1.6-1.6"
+              d="M8 1v2.5M8 12.5V15M1 8h2.5M12.5 8H15M3.05 3.05l1.77 1.77M11.18 11.18l1.77 1.77M3.05 12.95l1.77-1.77M11.18 4.82l1.77-1.77"
             />
           </Icon>
         </PanelHeaderButton>
