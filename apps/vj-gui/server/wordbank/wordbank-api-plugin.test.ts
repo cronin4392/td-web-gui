@@ -59,7 +59,7 @@ describe('wordbankApiHandler', () => {
   it('PUT a shape that fails isWordbank is a 400', async () => {
     const res = await put(JSON.stringify({ lists: 'nope', recent: [] }));
     expect(res.status).toBe(400);
-    expect(res.body).toContain('invalid wordbank shape');
+    expect(res.body).toContain('expected a wordbank');
   });
 
   it('PUT a valid wordbank writes it and returns 204', async () => {

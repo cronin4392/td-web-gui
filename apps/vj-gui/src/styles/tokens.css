@@ -36,6 +36,7 @@
     --font-weight-bold: 500;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
     --notch: 10px;
+    --button-size: 1.75rem;
     /* Hover fills snap on and linger off: pair with `transition: none` on :hover. */
     --hover-fade: background-color 120ms ease-out 50ms, color 120ms ease-out 50ms;
   }

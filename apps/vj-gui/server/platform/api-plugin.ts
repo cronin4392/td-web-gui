@@ -28,6 +28,31 @@ export function readBody(req: IncomingMessage): Promise<string> {
   });
 }
 
+// `undefined` means the 400 has already been sent, so the caller only has to return.
+export async function readJsonBody(req: IncomingMessage, res: ServerResponse): Promise<unknown> {
+  try {
+    return JSON.parse(await readBody(req)) as unknown;
+  } catch {
+    sendError(res, 400, 'malformed JSON');
+    return undefined;
+  }
+}
+
+export async function readValidBody<T>(
+  req: IncomingMessage,
+  res: ServerResponse,
+  accepts: (body: unknown) => body is T,
+  expected: string,
+): Promise<T | undefined> {
+  const body = await readJsonBody(req, res);
+  if (body === undefined) return undefined;
+  if (!accepts(body)) {
+    sendError(res, 400, `expected ${expected}`);
+    return undefined;
+  }
+  return body;
+}
+
 const SYNC_PATH = '/sync';
 
 /**
@@ -108,11 +133,13 @@ export function catalogApiHandler(config: {
 
     const action = req.method === 'POST' ? routes.get(path.replace(/^\//, '')) : undefined;
     if (action) {
+      const body = await readJsonBody(req, res);
+      if (body === undefined) return;
       let mutate: (db: DatabaseSync) => void;
       try {
-        mutate = action(JSON.parse(await readBody(req)));
+        mutate = action(body);
       } catch (err) {
-        sendError(res, 400, err instanceof SyntaxError ? 'malformed JSON' : err);
+        sendError(res, 400, err);
         return;
       }
       respondAfterWrite(mutate);

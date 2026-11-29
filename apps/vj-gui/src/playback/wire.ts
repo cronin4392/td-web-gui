@@ -169,8 +169,9 @@ export interface LoaderParams {
    * single one with {@link performanceStat}. */
   performance: string[][];
   /** Absolute `.tox` path the loader last loaded, straight from its `Scene`
-   * par. Folder and name are derived here rather than sent — see
-   * {@link activeSceneFolder}. */
+   * par. Folder and name are derived from it rather than sent: the Loader's
+   * `SceneName` cell is fed by an Evaluate DAT that never cooks with nothing
+   * demanding it. */
   activeScene: string;
   /** Menu *keys* on the scene's own Post ops — {@link LAYOUT_OPTIONS} and
    * {@link COLOR_OPTIONS} are the web-side copy of those menus. */
@@ -219,24 +220,6 @@ export function activeSceneFolder(path: string | undefined): string | undefined 
   // `C:` is a root the way `/` is, and naming a scene folder after it would
   // send the thumbnail plugin a request it can only refuse.
   return /^[A-Za-z]:$/.test(folder) ? undefined : folder;
-}
-
-/**
- * The name of a loader's active scene — the `.tox`'s filename, extension
- * dropped. `undefined` for a layer that has never loaded anything.
- *
- * Derived from the same par as {@link activeSceneFolder} rather than read from
- * the Loader's own `SceneName` cell, which would reintroduce the trap
- * `td/scene-config.py` documents over `activeScene`: that table is fed by an
- * Evaluate DAT, TD is pull-based, and with nothing demanding it the cell never
- * cooks. The par is already on the wire and the Loader derives its own name
- * from it by the same split, so there is nothing to learn by asking twice.
- */
-export function activeSceneName(path: string | undefined): string | undefined {
-  if (!path) return undefined;
-  const cut = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
-  const file = path.slice(cut + 1);
-  return file ? file.replace(/\.tox$/i, '') : undefined;
 }
 
 /** One stat out of the `performance` table by its TD row name (`fps`,

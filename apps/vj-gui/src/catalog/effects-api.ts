@@ -1,3 +1,4 @@
+import { fetchJsonOr } from '@/platform/fetch-json';
 import { isEffectCatalog, type EffectCatalog } from '@domain/catalog/effect';
 
 const ENDPOINT = '/api/effects';
@@ -6,16 +7,7 @@ const ENDPOINT = '/api/effects';
  * response that fails shape validation — so a bad boot leaves the rest of the
  * GUI usable. */
 export async function fetchEffectCatalog(): Promise<EffectCatalog> {
-  try {
-    const res = await fetch(ENDPOINT);
-    if (!res.ok) throw new Error(`GET ${ENDPOINT} -> ${res.status}`);
-    const body: unknown = await res.json();
-    if (!isEffectCatalog(body)) throw new Error('response failed shape validation');
-    return body;
-  } catch (err) {
-    console.warn('[vj-gui] failed to load the effect catalog', err);
-    return [];
-  }
+  return fetchJsonOr(ENDPOINT, isEffectCatalog, () => [], 'failed to load the effect catalog');
 }
 
 /** Rejects rather than falling back — a refresh is an explicit request, so the

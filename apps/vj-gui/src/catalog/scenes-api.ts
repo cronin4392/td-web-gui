@@ -1,3 +1,4 @@
+import { fetchJsonOr } from '@/platform/fetch-json';
 import { emptyCatalog, isCatalog, type Catalog } from '@domain/catalog/scene';
 
 const ENDPOINT = '/api/scenes';
@@ -6,16 +7,7 @@ const ENDPOINT = '/api/scenes';
  * response that fails shape validation — so a bad boot leaves the rest of the
  * GUI usable. */
 export async function fetchCatalog(): Promise<Catalog> {
-  try {
-    const res = await fetch(ENDPOINT);
-    if (!res.ok) throw new Error(`GET ${ENDPOINT} -> ${res.status}`);
-    const body: unknown = await res.json();
-    if (!isCatalog(body)) throw new Error('response failed shape validation');
-    return body;
-  } catch (err) {
-    console.warn('[vj-gui] failed to load the scene catalog', err);
-    return emptyCatalog();
-  }
+  return fetchJsonOr(ENDPOINT, isCatalog, emptyCatalog, 'failed to load the scene catalog');
 }
 
 /**

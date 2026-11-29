@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toxPath } from './tox';
+import { toxName, toxPath } from './tox';
 
 describe('toxPath', () => {
   it('joins folder and name with forward slashes', () => {
@@ -20,5 +20,39 @@ describe('toxPath', () => {
 
   it('returns empty string for an empty name', () => {
     expect(toxPath('Folder', '')).toBe('');
+  });
+});
+
+describe('toxName', () => {
+  it('drops the folder and the .tox', () => {
+    expect(toxName('C:/Scenes/AudioSpectrum/AudioSpectrum.tox')).toBe('AudioSpectrum');
+  });
+
+  it('accepts backslashes, which a par can hold even though loadScene cannot send them', () => {
+    expect(toxName('C:\\Scenes\\A\\A.tox')).toBe('A');
+  });
+
+  it('takes the last separator when both kinds appear', () => {
+    expect(toxName('C:\\Scenes/A/Nested.tox')).toBe('Nested');
+  });
+
+  it('accepts a bare filename, which names a scene even though it names no folder', () => {
+    expect(toxName('A.tox')).toBe('A');
+  });
+
+  it('keeps a name that is not a .tox, since the par reports whatever it holds', () => {
+    expect(toxName('C:/Scenes/A/A.toe')).toBe('A.toe');
+  });
+
+  it('is undefined before TD has synced a path', () => {
+    expect(toxName(undefined)).toBeUndefined();
+  });
+
+  it('is undefined for the empty par a layer starts on', () => {
+    expect(toxName('')).toBeUndefined();
+  });
+
+  it('is undefined for a path ending in a separator, which names no file', () => {
+    expect(toxName('C:/Scenes/A/')).toBeUndefined();
   });
 });

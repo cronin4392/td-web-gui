@@ -4,12 +4,12 @@ import { useTextState } from '@/textstate/context';
 import { RigClearHandler } from '@/textstate/RigClearHandler';
 import { TextDelivery } from '@/textstate/TextDelivery';
 import { sceneThumbnailUrlFrom } from '@domain/catalog/thumbnail';
+import { toxName } from '@domain/catalog/tox';
 import { RadioButton } from '@/ui/RadioButton';
 import { RadioGroup } from '@/ui/RadioGroup';
 import { isZLayer, layerNumber, type LayerId } from './layers';
 import {
   activeSceneFolder,
-  activeSceneName,
   COLOR_OPTIONS,
   LAYOUT_OPTIONS,
   LOADER_STREAM,
@@ -264,7 +264,7 @@ function SceneThumbnail(props: { scene: ActiveScene }): JSX.Element {
 function SceneName(props: { path: string | undefined }): JSX.Element {
   return (
     <span class={styles.sceneName} title={props.path}>
-      {activeSceneName(props.path) ?? '—'}
+      {toxName(props.path) ?? '—'}
     </span>
   );
 }

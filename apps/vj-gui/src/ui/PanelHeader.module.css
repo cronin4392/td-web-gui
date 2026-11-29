@@ -1,7 +1,5 @@
 @layer components {
   .header {
-    --button-size: 1.75rem;
-
     display: flex;
     flex-shrink: 0;
     align-items: center;
@@ -57,8 +55,15 @@
 
     &[aria-pressed='true'] {
       border-color: var(--color-action);
-      background: var(--color-action);
-      color: var(--color-canvas);
+      background: var(--pressed-fill, var(--color-action));
+      color: var(--pressed-ink, var(--color-canvas));
     }
+  }
+
+  .wide {
+    width: auto;
+    padding-inline: var(--spacing-m);
+    font-size: var(--text-s);
+    white-space: nowrap;
   }
 }

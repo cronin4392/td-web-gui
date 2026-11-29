@@ -1,0 +1,6 @@
+@layer components {
+  .paused {
+    --pressed-fill: var(--color-action-dim);
+    --pressed-ink: var(--color-action);
+  }
+}

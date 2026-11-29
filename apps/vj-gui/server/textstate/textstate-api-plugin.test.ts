@@ -61,7 +61,7 @@ describe('textStateApiHandler', () => {
   it('PUT a shape that fails isTextState is a 400', async () => {
     const res = await put(JSON.stringify({ show: { rows: 'nope' }, overrides: {} }));
     expect(res.status).toBe(400);
-    expect(res.body).toContain('invalid text state shape');
+    expect(res.body).toContain('expected a text state');
   });
 
   it('PUT from a page still holding an artist roster is a 400 and writes nothing', async () => {

@@ -18,18 +18,21 @@ export function PanelHeader(props: {
 
 export function PanelHeaderButton(props: {
   label: string;
+  title?: string;
   pressed?: boolean;
   disabled?: boolean;
+  wide?: boolean;
+  class?: string;
   onClick: () => void;
   children: JSX.Element;
 }): JSX.Element {
   return (
     <button
       type="button"
-      class={styles.button}
+      class={[styles.button, props.wide && styles.wide, props.class].filter(Boolean).join(' ')}
       aria-label={props.label}
       aria-pressed={props.pressed}
-      title={props.label}
+      title={props.title ?? props.label}
       disabled={props.disabled}
       onClick={() => props.onClick()}
     >

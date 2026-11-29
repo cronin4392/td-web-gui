@@ -51,7 +51,7 @@ export function requireRestoredDb(path: string): void {
   );
 }
 
-function columnsOf(db: DatabaseSync, table: string): string[] {
+export function columnsOf(db: DatabaseSync, table: string): string[] {
   const rows = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
   return rows.map((row) => row.name);
 }
