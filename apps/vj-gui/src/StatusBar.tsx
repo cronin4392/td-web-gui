@@ -23,7 +23,7 @@ function LinksMenu(): JSX.Element {
   return (
     <>
       <PanelHeaderButton
-        label="Menu"
+        label="Links"
         onClick={(event) => {
           const box = event.currentTarget.getBoundingClientRect();
           menu.open(event, LINKS, { x: box.left, y: box.top });
