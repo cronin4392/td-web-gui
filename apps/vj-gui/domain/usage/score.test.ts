@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   HALF_LIFE_SHOWS,
   MIN_PLAY_MS,
-  MIN_SCHEME_USE_MS,
+  MIN_SCHEME_PLAY_MS,
   playValue,
   playWeight,
   sortByUsage,
@@ -59,6 +59,18 @@ describe('usageScores', () => {
     expect(scores.split).toBeCloseTo(scores.whole!);
   });
 
+  it('scores an entry named after an Object.prototype member like any other', () => {
+    const scores = usageScores(
+      [
+        { key: 'constructor', showsAgo: 0, onMs: MINUTE },
+        { key: 'constructor', showsAgo: 0, onMs: MINUTE },
+      ],
+      { minMs: MIN_PLAY_MS },
+    );
+    expect(scores).toEqual({ constructor: 2 });
+    expect(sortByUsage(['toString', 'x'], { x: 1 }, (name) => name)).toEqual(['x', 'toString']);
+  });
+
   it('ignores a Play shorter than the minimum', () => {
     const scores = usageScores(
       [
@@ -77,7 +89,7 @@ describe('usageScores', () => {
         { key: 'B', showsAgo: 0, onMs: 4_000 },
         { key: 'C', showsAgo: 0, onMs: 5_000 },
       ],
-      { minMs: MIN_SCHEME_USE_MS },
+      { minMs: MIN_SCHEME_PLAY_MS },
     );
     expect(Object.keys(scores)).toEqual(['A']);
   });

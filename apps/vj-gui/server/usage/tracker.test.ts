@@ -347,6 +347,35 @@ describe('createTracker', () => {
     expect(schemeSpans).toHaveLength(1);
   });
 
+  it('does not run a Layer the reports stopped mentioning up to the stop or the pause', () => {
+    tracker.report(report([layer(), layer({ layer: 'B' })]), 0);
+    hold(report([layer({ layer: 'B' })]), HEARTBEAT_MS, 4 * HEARTBEAT_MS);
+    tracker.stop(4 * HEARTBEAT_MS + SECOND);
+
+    expect(spans.find((span) => span.layer === 'A')).toMatchObject({ from: 0, to: 0 });
+    expect(spans.find((span) => span.layer === 'B')).toMatchObject({
+      from: 0,
+      to: 4 * HEARTBEAT_MS + SECOND,
+    });
+  });
+
+  it('marks a Scheme span resumed only on the report that ends the pause', () => {
+    hold(report([layer()]), 0, IDLE_PAUSE_MS);
+    perform([
+      [IDLE_PAUSE_MS + SECOND, report([layer({ level: 0 })])],
+      [IDLE_PAUSE_MS + 3 * 60 * SECOND, report([layer()])],
+    ]);
+
+    expect(schemeSpans).toHaveLength(2);
+    expect(schemeSpans[1]).not.toHaveProperty('resumed');
+  });
+
+  it('is not paused by reports that arrive before any Loader has synced', () => {
+    const start = 10 * IDLE_PAUSE_MS;
+    hold(report([], ''), start, start + 2 * HEARTBEAT_MS);
+    expect(tracker.paused()).toBe(false);
+  });
+
   it('closes what is open when stopped', () => {
     tracker.report(report([layer()]), 0);
     tracker.stop(5 * SECOND);

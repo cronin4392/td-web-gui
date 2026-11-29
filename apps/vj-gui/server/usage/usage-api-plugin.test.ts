@@ -109,6 +109,21 @@ describe('usageApiHandler', () => {
     expect(count('shows')).toBe(2);
   });
 
+  it('starts its tracking over after a write fails, rather than trusting rows that were rolled back', async () => {
+    await post('/live', { on: true });
+    await post('/report', ON, 0);
+
+    db.exec('ALTER TABLE spans RENAME TO spans_away');
+    expect((await post('/report', OFF, HEARTBEAT_MS)).status).toBe(500);
+    db.exec('ALTER TABLE spans_away RENAME TO spans');
+
+    expect((await post('/report', ON, 2 * HEARTBEAT_MS)).json).toEqual({ on: true, paused: false });
+    expect(db.prepare('SELECT started_at, ended_at FROM spans').all()).toEqual([
+      { started_at: 0, ended_at: 0 },
+      { started_at: 2 * HEARTBEAT_MS, ended_at: 2 * HEARTBEAT_MS },
+    ]);
+  });
+
   it('reports the Idle pause', async () => {
     await post('/live', { on: true });
     await holdOn(0, 5 * MINUTE);

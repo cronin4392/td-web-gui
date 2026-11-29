@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import {
   MIN_PLAY_MS,
-  MIN_SCHEME_USE_MS,
+  MIN_SCHEME_PLAY_MS,
   PLAY_GAP_MS,
   usageScores,
   type Play,
@@ -134,7 +134,10 @@ export function spanSink(db: DatabaseSync, show: number): SpanSink {
 
 function playsSql(rows: { from: string; partition: string; key: string }): string {
   return `
-    WITH marked AS (
+    WITH played_shows AS (
+      SELECT show_id AS id FROM spans UNION SELECT show_id FROM scheme_spans
+    ),
+    marked AS (
       SELECT *,
              CASE
                WHEN resumed = 1 THEN 0
@@ -156,7 +159,7 @@ function playsSql(rows: { from: string; partition: string; key: string }): strin
        GROUP BY ${rows.partition}, play
     )
     SELECT plays.key, plays.on_ms AS onMs,
-           (SELECT COUNT(*) FROM shows WHERE shows.id > plays.show_id) AS showsAgo
+           (SELECT COUNT(*) FROM played_shows WHERE played_shows.id > plays.show_id) AS showsAgo
       FROM plays
      ORDER BY plays.started_at, plays.key
   `;
@@ -168,7 +171,7 @@ const toxPlaysSql = (kind: ToxKind) =>
     partition: 'layer, name',
     key: 'name',
   });
-const SCHEME_USES_SQL = playsSql({ from: 'scheme_spans', partition: 'path', key: 'path' });
+const SCHEME_PLAYS_SQL = playsSql({ from: 'scheme_spans', partition: 'path', key: 'path' });
 const LAYER_PLAYS_SQL = playsSql({
   from: 'spans',
   partition: 'layer, kind, name',
@@ -189,12 +192,12 @@ function playsFrom(db: DatabaseSync, sql: string, query: PlayQuery): Play[] {
 }
 
 export function readPlays(db: DatabaseSync, kind: UsageKind, query: PlayQuery = {}): Play[] {
-  return playsFrom(db, kind === 'scheme' ? SCHEME_USES_SQL : toxPlaysSql(kind), query);
+  return playsFrom(db, kind === 'scheme' ? SCHEME_PLAYS_SQL : toxPlaysSql(kind), query);
 }
 
 export function readScores(db: DatabaseSync, kind: UsageKind): UsageScores {
   return usageScores(readPlays(db, kind), {
-    minMs: kind === 'scheme' ? MIN_SCHEME_USE_MS : MIN_PLAY_MS,
+    minMs: kind === 'scheme' ? MIN_SCHEME_PLAY_MS : MIN_PLAY_MS,
   });
 }
 

@@ -47,7 +47,7 @@ function texts(root: ParentNode, selector: string): string[] {
 }
 
 describe('UsageByLayer', () => {
-  it('gives each Layer a column and each rank a row', async () => {
+  it('gives each Layer a column and each place a row', async () => {
     const view = await openWith({
       A: [
         { kind: 'scene', name: 'Lasers', score: 12.4 },
@@ -68,6 +68,22 @@ describe('UsageByLayer', () => {
 
     await vi.waitFor(() => expect(view.querySelectorAll('tbody tr')).toHaveLength(1));
     expect(texts(view, 'thead th')).toEqual(['#', '1', '2', '3', '4', '5', '6', '7', '8', 'Z2']);
+  });
+
+  it('shows the latest scores each time it is opened', async () => {
+    const view = await openWith({ A: [{ kind: 'scene', name: 'Lasers', score: 3 }] });
+    await vi.waitFor(() => expect(texts(view, 'tbody td')[0]).toBe('Lasers3.0'));
+
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response(JSON.stringify({ A: [{ kind: 'scene', name: 'Ticker', score: 11 }] })),
+        ),
+    );
+    view.querySelector<HTMLButtonElement>('button[aria-label="Usage by layer"]')!.click();
+    await vi.waitFor(() => expect(texts(view, 'tbody td')[0]).toBe('Ticker11'));
   });
 
   it('says so when nothing is recorded', async () => {

@@ -26,31 +26,30 @@ function isLiveRequest(x: unknown): x is { on: boolean } {
   return typeof x === 'object' && x !== null && typeof (x as { on?: unknown }).on === 'boolean';
 }
 
-// Live mode lives in this closure, so a second dev server on the same database starts off and never writes.
+// Live mode lives in this closure, so a second dev server on the same database starts with it off.
 export function usageApiHandler(
   getDb: () => DatabaseSync,
   config: { roots: ContentRoots; now?: () => number },
 ): Connect.NextHandleFunction {
   const now = config.now ?? Date.now;
-  let live: { show: number; tracker: Tracker } | undefined;
+  let live: { show: number; tracker?: Tracker } | undefined;
 
   const status = (): LiveStatus => ({
     on: live !== undefined,
-    paused: live?.tracker.paused() ?? false,
+    paused: live?.tracker?.paused() ?? false,
   });
 
   function setLive(db: DatabaseSync, on: boolean): void {
     if (on === (live !== undefined)) return;
     const at = now();
     if (!live) {
-      const show = startShow(db, at);
-      live = { show, tracker: createTracker(config.roots, spanSink(db, show)) };
+      live = { show: startShow(db, at) };
       return;
     }
     const { show, tracker } = live;
     live = undefined;
     transaction(db, () => {
-      tracker.stop(at);
+      tracker?.stop(at);
       extendShow(db, show, at);
     });
     checkpointWal(db);
@@ -58,12 +57,20 @@ export function usageApiHandler(
 
   function report(db: DatabaseSync, body: UsageReport): void {
     if (!live) return;
-    const { show, tracker } = live;
+    const session = live;
     const at = now();
-    transaction(db, () => {
-      tracker.report(body, at);
-      extendShow(db, show, at);
-    });
+    try {
+      session.tracker ??= createTracker(config.roots, spanSink(db, session.show));
+      const tracker = session.tracker;
+      transaction(db, () => {
+        tracker.report(body, at);
+        extendShow(db, session.show, at);
+      });
+    } catch (err) {
+      // The rollback undid the rows but not the tracker's memory of them, so the next report starts a fresh one.
+      session.tracker = undefined;
+      throw err;
+    }
   }
 
   return async (req, res, next) => {

@@ -21,9 +21,9 @@ export function UsageByLayer(): JSX.Element {
   const columns = createMemo(() =>
     layerIds.filter((layer) => !isZLayer(layer) || (scores()[layer]?.length ?? 0) > 0),
   );
-  const ranks = createMemo(() => {
+  const places = createMemo(() => {
     const deepest = Math.max(0, ...columns().map((layer) => scores()[layer]?.length ?? 0));
-    return Array.from({ length: deepest }, (_, rank) => rank);
+    return Array.from({ length: deepest }, (_, place) => place);
   });
 
   function open(): void {
@@ -31,12 +31,13 @@ export function UsageByLayer(): JSX.Element {
     dialog.showModal();
   }
 
-  function cell(entry: LayerEntry | undefined): JSX.Element {
+  // An accessor, not a value: both loops key on ids a refetch leaves unchanged, so a cell outlives its data.
+  function cell(entry: () => LayerEntry | undefined): JSX.Element {
     return (
       <td class={styles.cell}>
-        <Show when={entry}>
+        <Show when={entry()}>
           {(played) => (
-            <>
+            <div class={styles.entry}>
               <span class={styles.name} title={played().name}>
                 {played().name}
               </span>
@@ -44,7 +45,7 @@ export function UsageByLayer(): JSX.Element {
                 <span class={styles.kind}>FX</span>
               </Show>
               <span class={styles.score}>{formatScore(played().score)}</span>
-            </>
+            </div>
           )}
         </Show>
       </td>
@@ -64,10 +65,10 @@ export function UsageByLayer(): JSX.Element {
             </PanelHeaderButton>
           </PanelHeader>
           <div class={styles.scroll}>
-            <table class={styles.table}>
+            <table class={styles.table} style={{ '--columns': columns().length }}>
               <thead>
                 <tr>
-                  <th class={styles.rank} scope="col">
+                  <th class={styles.place} scope="col">
                     #
                   </th>
                   <For each={columns()}>
@@ -80,19 +81,19 @@ export function UsageByLayer(): JSX.Element {
                 </tr>
               </thead>
               <tbody>
-                <For each={ranks()}>
-                  {(rank) => (
+                <For each={places()}>
+                  {(place) => (
                     <tr>
-                      <th class={styles.rank} scope="row">
-                        {rank + 1}
+                      <th class={styles.place} scope="row">
+                        {place + 1}
                       </th>
-                      <For each={columns()}>{(layer) => cell(scores()[layer]?.[rank])}</For>
+                      <For each={columns()}>{(layer) => cell(() => scores()[layer]?.[place])}</For>
                     </tr>
                   )}
                 </For>
               </tbody>
             </table>
-            <Show when={ranks().length === 0}>
+            <Show when={places().length === 0}>
               <p class={styles.empty}>Nothing recorded yet. Turn Live mode on to start.</p>
             </Show>
           </div>

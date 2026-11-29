@@ -106,9 +106,18 @@ describe('readPlays', () => {
     span({}, 0, MINUTE);
     const later = 3 * SHOW_CONTINUES_WITHIN_MS;
     span({}, later, later + MINUTE, { into: spanSink(db, startShow(db, later)) });
-    startShow(db, 3 * later);
+    const last = 3 * later;
+    spanSink(db, startShow(db, last)).openSchemeSpan('Colors/Red', last, false);
 
     expect(readPlays(db, 'scene').map((play) => play.showsAgo)).toEqual([2, 1]);
+  });
+
+  it('does not let a Show with nothing recorded age the scores', () => {
+    span({}, 0, MINUTE);
+    startShow(db, 3 * SHOW_CONTINUES_WITHIN_MS);
+    startShow(db, 6 * SHOW_CONTINUES_WITHIN_MS);
+
+    expect(readPlays(db, 'scene').map((play) => play.showsAgo)).toEqual([0]);
   });
 
   it('joins a Color scheme’s uses across a flip through others', () => {
@@ -145,7 +154,7 @@ describe('readScores', () => {
 });
 
 describe('readLayerScores', () => {
-  it('ranks each Layer’s own Scenes and Effects by time on that Layer', () => {
+  it('orders each Layer’s own Scenes and Effects by time on that Layer', () => {
     span({}, 0, MINUTE);
     span({ name: 'Y' }, 2 * MINUTE, 5 * MINUTE);
     span({ kind: 'effect', name: 'Blur' }, 6 * MINUTE, 8 * MINUTE);

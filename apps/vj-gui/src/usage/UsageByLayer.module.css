@@ -31,15 +31,17 @@
     overflow: auto;
   }
 
+  /* Equal columns, each wide enough for a name: a narrow window scrolls sideways rather than squeezing them. */
   .table {
     width: 100%;
+    min-width: calc(2.5rem + var(--columns) * 10.5rem);
     border-collapse: collapse;
     table-layout: fixed;
     font-size: var(--text-s);
   }
 
   .layer,
-  .rank {
+  .place {
     position: sticky;
     top: 0;
     padding: var(--spacing-s) var(--spacing-m);
@@ -50,41 +52,43 @@
     color: var(--color-label);
   }
 
-  .rank {
+  .place {
     width: 2.5rem;
     font-weight: var(--font-weight-normal);
     font-variant-numeric: tabular-nums;
     text-align: right;
   }
 
-  tbody .rank {
+  tbody .place {
     position: static;
     border-bottom-color: color-mix(in srgb, var(--color-border) 25%, transparent);
   }
 
   .cell {
-    min-width: 9rem;
     padding: var(--spacing-s) var(--spacing-m);
     border-bottom: 1px solid color-mix(in srgb, var(--color-border) 25%, transparent);
+  }
+
+  .entry {
+    display: flex;
+    align-items: baseline;
+    gap: var(--spacing-m);
     white-space: nowrap;
   }
 
   .name {
-    display: inline-block;
-    max-width: calc(100% - 4.5rem);
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-    vertical-align: bottom;
   }
 
   .kind {
-    margin-inline-start: var(--spacing-s);
     font-size: 0.75em;
     color: var(--color-label);
   }
 
   .score {
-    float: right;
+    margin-inline-start: auto;
     font-variant-numeric: tabular-nums;
     color: var(--color-inactive);
   }

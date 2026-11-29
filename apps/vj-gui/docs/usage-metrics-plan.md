@@ -97,7 +97,7 @@ splitting rows.
 | ----------------------------- | ----------------------------------------------------------- |
 | Off level (2/127)             | Play gap (10 s)                                             |
 | What splits a Span            | Minimum Play length (3 s)                                   |
-| Idle pause (5 min)            | Minimum Color scheme use (10 s)                             |
+| Idle pause (5 min)            | Minimum Color scheme Play (10 s)                            |
 | Which rows are `resumed`      | Half-life (5 Shows)                                         |
 
 ## Storage: `data/usage.db`
@@ -170,10 +170,11 @@ stays manual like the rest. The repo being public is accepted.
 | `POST /api/usage/live`   | `{ on }` — turns Live mode on/off, starting or continuing a Show |
 | `POST /api/usage/report` | `{ layers, activeColorScheme }` — ignored while Live mode is off |
 | `GET /api/usage/scores`  | `?kind=scene\|effect\|scheme` → `{ [name or path]: score }`      |
-| `GET /api/usage/layers`  | `{ [layer]: [{ kind, name, score }] }`, each Layer ranked        |
+| `GET /api/usage/layers`  | `{ [layer]: [{ kind, name, score }] }`, highest score first      |
 
-A second dev server sharing the database starts with Live mode off, so it never
-writes.
+A second dev server sharing the database starts with Live mode off, and should be
+left off: nothing stops it being turned on there too, and two servers tracking
+the same performance would each write their own rows.
 
 ## Scoring — `domain/usage/score.ts`
 
@@ -191,7 +192,8 @@ score      = Σ weight over Plays of at least 3 s
   the Plays are still derived, so a per-Play bonus or diminishing returns can
   come back without touching what is stored.
 - "Shows ago" counts Shows, not days — the newest Show is 0 — so a month off
-  doesn't fade everything.
+  doesn't fade everything. Only a Show that recorded something counts: turning
+  Live mode on and off with nothing playing ages no score.
 - SQL joins Spans into Plays (`LAG()` over `(layer, kind, name)` ordered by
   `started_at`, gap ≤ 10 s or `resumed`) and tags each with its Show index;
   TypeScript applies the formula.
@@ -200,12 +202,12 @@ score      = Σ weight over Plays of at least 3 s
   flipping through schemes to find one doesn't credit the ones passed over —
   even when each is looked at for a few seconds.
 
-| Time      | Active scheme | Scheme span | Scored as                                            |
-| --------- | ------------- | ----------- | ---------------------------------------------------- |
-| 0:00–1:00 | A             | A, 60 s     | A's use begins                                       |
-| 1:00–1:04 | B             | B, 4 s      | under 10 s, ignored                                  |
-| 1:04–1:09 | C             | C, 5 s      | under 10 s, ignored                                  |
-| 1:09–5:00 | back to A     | A, 3:51     | 9 s gap ≤ 10 s, joins: **one use of A**, on for 4:51 |
+| Time      | Active scheme | Scheme span | Scored as                                             |
+| --------- | ------------- | ----------- | ----------------------------------------------------- |
+| 0:00–1:00 | A             | A, 60 s     | A's Play begins                                       |
+| 1:00–1:04 | B             | B, 4 s      | under 10 s, ignored                                   |
+| 1:04–1:09 | C             | C, 5 s      | under 10 s, ignored                                   |
+| 1:09–5:00 | back to A     | A, 3:51     | 9 s gap ≤ 10 s, joins: **one Play of A**, on for 4:51 |
 
 ## Client — `src/usage/`
 
@@ -219,9 +221,9 @@ score      = Σ weight over Plays of at least 3 s
   Tag), the Effect picker (beside name order) and the Color picker (within each
   Color group tab). Scores are fetched when a picker opens.
 - **Usage by layer** — a dialog opened from the Tools header: one column per
-  Layer, one row per rank, each cell the Scene or Effect holding that rank on
+  Layer, one row per place, each cell the Scene or Effect holding that place on
   that Layer with its score in decayed minutes. Scored per Layer, so the same
-  Scene can rank first on one Layer and last on another. A Z layer gets a column
+  Scene can place first on one Layer and last on another. A Z layer gets a column
   only once something has played on it.
 
 ## Tests

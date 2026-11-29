@@ -1,5 +1,6 @@
 import { toxName } from '../../domain/catalog/tox';
 import {
+  HEARTBEAT_MS,
   IDLE_PAUSE_MS,
   LOST_REPORT_MS,
   isOn,
@@ -17,8 +18,7 @@ export interface SpanFields {
   color: string;
 }
 
-// `end*` only moves a row's `ended_at`: extending a row and closing it are the same write.
-// `resumed` marks a row reopening what an Idle pause closed, which the Play query joins back on.
+// `end*` only moves `ended_at` (extending and closing are one write); `resumed` marks a row reopening what an Idle pause closed.
 export interface SpanSink {
   openSpan(span: SpanFields, at: number, resumed: boolean): number;
   endSpan(id: number, at: number): void;
@@ -98,10 +98,17 @@ export function createTracker(roots: ContentRoots, sink: SpanSink): Tracker {
     paused = true;
   }
 
+  // Only what a recent report vouched for runs up to `at`; anything else already ends where it was last mentioned.
   function closeAll(at: number): void {
-    for (const { id } of open.values()) sink.endSpan(id, at);
+    const vouched = (seenAt: number | undefined) =>
+      seenAt !== undefined &&
+      lastReportAt !== undefined &&
+      lastReportAt - seenAt <= 2 * HEARTBEAT_MS;
+    for (const [layer, { id }] of open) {
+      if (vouched(known.get(layer)?.seenAt)) sink.endSpan(id, at);
+    }
     open.clear();
-    if (scheme) sink.endSchemeSpan(scheme.id, at);
+    if (scheme && vouched(knownScheme?.seenAt)) sink.endSchemeSpan(scheme.id, at);
     scheme = undefined;
   }
 
@@ -157,16 +164,15 @@ export function createTracker(roots: ContentRoots, sink: SpanSink): Tracker {
     const anyLayerOn = [...known.values()].some(({ state }) => isOn(state.level));
     const wanted = anyLayerOn ? knownScheme?.path : undefined;
     const informed = report.activeColorScheme !== '';
+    const resumed = schemeHeldThroughPause === wanted;
+    schemeHeldThroughPause = undefined;
     if (scheme?.path === wanted) {
       if (scheme && informed) sink.endSchemeSpan(scheme.id, now);
       return;
     }
     if (scheme) sink.endSchemeSpan(scheme.id, now);
     scheme = undefined;
-    if (!wanted) return;
-    const resumed = schemeHeldThroughPause === wanted;
-    schemeHeldThroughPause = undefined;
-    scheme = { id: sink.openSchemeSpan(wanted, now, resumed), path: wanted };
+    if (wanted) scheme = { id: sink.openSchemeSpan(wanted, now, resumed), path: wanted };
   }
 
   // A clock stepped backwards would otherwise end a row before it started.
@@ -182,6 +188,8 @@ export function createTracker(roots: ContentRoots, sink: SpanSink): Tracker {
       if (!paused && lastReportAt !== undefined && now - lastChangeAt >= IDLE_PAUSE_MS) {
         pause(lastChangeAt + IDLE_PAUSE_MS);
       }
+      // The idle clock starts at the first report, not at zero: one with nothing synced yet is not five idle minutes.
+      if (lastReportAt === undefined) lastChangeAt = now;
       lastReportAt = now;
 
       if (remember(report, now)) {

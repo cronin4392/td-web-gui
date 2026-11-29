@@ -87,7 +87,8 @@ relative to `apps/vj-gui`.
 - A **Span** names its **Scene** or **Effect** by `name`, not by a key into a catalog: `data/usage.db` is its own database, so a **Sync** that prunes an entry leaves its history alone.
 - An **Idle pause** closes every **Span** and **Scheme span**; the row that reopens one after it is stored as `resumed`, which is how a **Tox** held through the pause stays one **Play**.
 - A **Play** and a **Usage score** are computed from **Spans** on every read. The Play gap, the minimum Play length and the half-life are query-time numbers; changing one rescores everything already recorded.
-- A **Usage score** decays by **Shows**, not days — the newest **Show** counts in full, one five **Shows** back counts half.
+- A **Usage score** decays by **Shows**, not days — the newest **Show** counts in full, one five **Shows** back counts half. A **Show** that recorded nothing is skipped in that count.
+- A **Color scheme** has **Plays** too: its **Scheme spans** join across the same gap, with a longer minimum (10 s) so flipping through schemes credits only the one settled on.
 - A **Usage sort** is not a **Rank**: the **Rank** is scanned from `meta.json`, the **Usage score** is earned. In the Scene picker the sort applies within the current **Tag**; in the Color picker, within the open **Color group**.
 
 ## Wordbank

@@ -9,7 +9,10 @@ import { postReport } from './usage-api';
 /** Must render inside `PlaybackProvider` and `LiveModeProvider`. */
 export function UsageReporter(): JSX.Element {
   const { connections } = usePlayback();
-  const scheme = InputClient.signal('activeColorScheme');
+  const input = InputClient.useConnection();
+  const activeScheme = InputClient.signal('activeColorScheme');
+  // As for a Loader below: a dropped Input project keeps its last value, and must not go on being reported.
+  const scheme = () => (input.status() === 'synced' ? (activeScheme.value() ?? '') : '');
   const live = useLiveMode();
 
   // Memoized, like PlaybackProvider's level binding: `signal()` warns on every call for a read-only name.
@@ -45,7 +48,7 @@ export function UsageReporter(): JSX.Element {
         layout: layer.layout.value() ?? '',
         color: layer.color.value() ?? '',
       })),
-      activeColorScheme: scheme.value() ?? '',
+      activeColorScheme: scheme(),
     };
   }
 
@@ -58,18 +61,33 @@ export function UsageReporter(): JSX.Element {
         layer.layout.value(),
         layer.color.value(),
       ]),
-      scheme.value(),
+      scheme(),
     ]),
   );
   const isLive = createMemo(() => live.status().on);
 
+  // One post in flight at a time, so two changes a few milliseconds apart cannot land out of order.
+  let posting = false;
+  let stale = false;
+  function send(): void {
+    if (posting) {
+      stale = true;
+      return;
+    }
+    posting = true;
+    void postReport(report())
+      .then(live.setStatus, (error: unknown) => console.warn('[vj-gui] usage report failed', error))
+      .finally(() => {
+        posting = false;
+        if (!stale) return;
+        stale = false;
+        if (isLive()) send();
+      });
+  }
+
   createEffect(
     on([isLive, splitsASpan], ([liveNow]) => {
       if (!liveNow) return;
-      const send = () =>
-        void postReport(report()).then(live.setStatus, (error: unknown) =>
-          console.warn('[vj-gui] usage report failed', error),
-        );
       send();
       const heartbeat = setInterval(send, HEARTBEAT_MS);
       onCleanup(() => clearInterval(heartbeat));
