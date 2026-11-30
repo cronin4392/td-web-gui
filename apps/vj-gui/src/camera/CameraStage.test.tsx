@@ -52,7 +52,7 @@ function mount(api: CameraApi, createStream: ReturnType<typeof fakeStream>['crea
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
 describe('CameraStage', () => {
-  it('opens the given stream on the canvas and shows its status until it plays', async () => {
+  it('opens the given stream on the canvas and shows its status or error unless it is playing', () => {
     const { api } = fakeApi();
     const stream = fakeStream();
     const el = mount(api, stream.createStream);

@@ -1,7 +1,7 @@
 import { createSignal } from 'solid-js';
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { CameraSettings, PtzRequest } from '@domain/camera/camera';
+import type { CameraSettings } from '@domain/camera/camera';
 import type { CameraApi } from './camera-api';
 import { CameraPanel } from './CameraDialog';
 import type { CameraStream, StreamStatus } from './stream';
@@ -13,7 +13,6 @@ const SETTINGS: CameraSettings = {
 };
 
 function fakeApi() {
-  const ptz: PtzRequest[] = [];
   const api: CameraApi = {
     fetchSettings: async () => SETTINGS,
     saveSettings: async (patch) =>
@@ -22,23 +21,21 @@ function fakeApi() {
         ...patch,
         picture: { ...SETTINGS.picture, ...patch.picture },
       }) as CameraSettings,
-    ptz: async (request) => {
-      ptz.push(request);
-    },
+    ptz: async () => undefined,
   };
-  return { api, ptz };
+  return { api };
 }
 
 function fakeStream() {
-  const [status, setStatus] = createSignal<StreamStatus>('connecting');
-  const [error, setError] = createSignal<string>();
+  const [status] = createSignal<StreamStatus>('connecting');
+  const [error] = createSignal<string>();
   const created: { subtype: string; canvas: HTMLCanvasElement }[] = [];
   let closed = 0;
   const createStream = (options: { subtype: string; canvas: HTMLCanvasElement }): CameraStream => {
     created.push(options);
     return { status, error, close: () => closed++ };
   };
-  return { createStream, created, closed: () => closed, setStatus, setError };
+  return { createStream, created, closed: () => closed };
 }
 
 let host: HTMLDivElement | undefined;
