@@ -2,6 +2,7 @@
   .stage {
     --glyph-size: 2.5rem;
     --arrow-inset: var(--spacing-m);
+    --arrow-idle-opacity: 1;
     position: relative;
     aspect-ratio: 16 / 9;
     overflow: hidden;
@@ -45,11 +46,17 @@
     touch-action: none;
 
     &:hover .glyph {
+      opacity: 1;
       background: var(--color-action-hover);
       transition: none;
     }
 
+    &:focus-visible .glyph {
+      opacity: 1;
+    }
+
     &:active .glyph {
+      opacity: 1;
       background: var(--color-action);
       color: var(--color-canvas);
     }
@@ -66,7 +73,10 @@
     background: color-mix(in srgb, var(--color-canvas) 60%, transparent);
     font-size: calc(var(--glyph-size) * 0.4);
     color: var(--color-action);
-    transition: var(--hover-fade);
+    opacity: var(--arrow-idle-opacity);
+    transition:
+      var(--hover-fade),
+      opacity 120ms ease-out 50ms;
   }
 
   .up {

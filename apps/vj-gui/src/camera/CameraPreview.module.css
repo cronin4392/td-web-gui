@@ -6,6 +6,7 @@
   .panel .stage {
     --glyph-size: 1.25rem;
     --arrow-inset: var(--spacing-s);
+    --arrow-idle-opacity: 0;
     font-size: var(--text-s);
   }
 }
