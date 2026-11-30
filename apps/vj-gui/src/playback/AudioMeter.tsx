@@ -1,11 +1,3 @@
-/**
- * The Input project's three analyser bands as bars, so a glance says whether
- * audio is reaching the rig at all. Must render inside `InputProvider`.
- *
- * Read-only by declaration, so there is nothing to drive here — the bars are
- * the whole control.
- */
-
 import { For, type JSX } from 'solid-js';
 import { Icon } from '@/ui/Icon';
 import { InputClient } from './clients';
