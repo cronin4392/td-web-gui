@@ -13,7 +13,7 @@ import { EffectSelector } from './catalog/EffectSelector';
 import { LayerPreviews } from './playback/LayerPreviews';
 import { SceneSelector } from './catalog/SceneSelector';
 import { TextPanel } from './textpanel/TextPanel';
-import { Tools } from './playback/Tools';
+import { ColorsPanel } from './playback/ColorsPanel';
 import { StatusBar } from './StatusBar';
 import { LiveModeProvider } from './usage/LiveMode';
 import { UsageReporter } from './usage/UsageReporter';
@@ -53,7 +53,7 @@ export function App(props: AppProps): JSX.Element {
               <SceneSelector class={styles.scenes} />
               <TextPanel wordbank={store} textState={textState} />
               <EffectSelector />
-              <Tools />
+              <ColorsPanel />
               <StatusBar class={styles.status} />
             </main>
           </LiveModeProvider>

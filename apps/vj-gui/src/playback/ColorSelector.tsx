@@ -15,19 +15,17 @@
 
 import { createEffect, createSignal, For, Show, type JSX } from 'solid-js';
 import { colorStopsGradient } from '@/ui/gradient';
-import { createUsageSort } from '@/usage/createUsageSort';
-import { UsageSortButton } from '@/usage/UsageSortButton';
+import type { UsageSort } from '@/usage/createUsageSort';
 import { InputClient } from './clients';
 import { openColorGroup, parseColorGroups, schemesInGroup, type ColorGroup } from './colorSchemes';
 import styles from './ColorSelector.module.css';
 
-export function ColorSelector(props: { class?: string }): JSX.Element {
+export function ColorSelector(props: { usage: UsageSort; class?: string }): JSX.Element {
   const connection = InputClient.useConnection();
   const active = InputClient.signal('activeColorScheme');
   const [groups, setGroups] = createSignal<ColorGroup[]>([]);
   const [pickedGroup, setPickedGroup] = createSignal<string>();
   const tabRefs = new Map<string, HTMLButtonElement>();
-  const usage = createUsageSort('scheme');
 
   createEffect(() => {
     if (connection.status() !== 'synced') return;
@@ -41,7 +39,7 @@ export function ColorSelector(props: { class?: string }): JSX.Element {
 
   const openGroup = () => openColorGroup(groups(), pickedGroup(), active.value());
   const openSchemes = () =>
-    usage.sorted(schemesInGroup(groups(), openGroup()), (scheme) => scheme.path);
+    props.usage.sorted(schemesInGroup(groups(), openGroup()), (scheme) => scheme.path);
 
   function onTabKeyDown(event: KeyboardEvent, name: string) {
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
@@ -57,28 +55,25 @@ export function ColorSelector(props: { class?: string }): JSX.Element {
 
   return (
     <section class={[styles.schemes, props.class].filter(Boolean).join(' ')}>
-      <div class={styles.bar}>
-        <div role="tablist" aria-label="Color groups" class={styles.tabs}>
-          <For each={groups()}>
-            {(group) => (
-              <button
-                ref={(el) => tabRefs.set(group.name, el)}
-                type="button"
-                role="tab"
-                id={`color-group-${group.name}`}
-                aria-selected={openGroup() === group.name}
-                aria-controls="color-schemes"
-                tabIndex={openGroup() === group.name ? 0 : -1}
-                onClick={() => setPickedGroup(group.name)}
-                onKeyDown={(event) => onTabKeyDown(event, group.name)}
-                class={`${styles.tab} ${openGroup() === group.name ? styles.tabSelected : ''}`}
-              >
-                {group.name}
-              </button>
-            )}
-          </For>
-        </div>
-        <UsageSortButton usage={usage} />
+      <div role="tablist" aria-label="Color groups" class={styles.tabs}>
+        <For each={groups()}>
+          {(group) => (
+            <button
+              ref={(el) => tabRefs.set(group.name, el)}
+              type="button"
+              role="tab"
+              id={`color-group-${group.name}`}
+              aria-selected={openGroup() === group.name}
+              aria-controls="color-schemes"
+              tabIndex={openGroup() === group.name ? 0 : -1}
+              onClick={() => setPickedGroup(group.name)}
+              onKeyDown={(event) => onTabKeyDown(event, group.name)}
+              class={`${styles.tab} ${openGroup() === group.name ? styles.tabSelected : ''}`}
+            >
+              {group.name}
+            </button>
+          )}
+        </For>
       </div>
 
       <div
