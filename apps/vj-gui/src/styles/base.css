@@ -8,6 +8,11 @@
     text-box: trim-both cap alphabetic;
   }
 
+  /* `::placeholder` escapes the trim above, so trimming the value would sit it higher than its placeholder. */
+  textarea {
+    text-box: normal;
+  }
+
   html {
     scrollbar-color: var(--color-border-hover) transparent;
   }
