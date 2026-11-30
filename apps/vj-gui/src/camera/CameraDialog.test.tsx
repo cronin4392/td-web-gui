@@ -1,10 +1,8 @@
-import { createSignal } from 'solid-js';
-import { render } from 'solid-js/web';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { CameraSettings } from '@domain/camera/camera';
 import type { CameraApi } from './camera-api';
+import { fakeStream, mount, tick } from './camera.test-helpers';
 import { CameraPanel } from './CameraDialog';
-import type { CameraStream, StreamStatus } from './stream';
 
 const SETTINGS: CameraSettings = {
   profile: 'night',
@@ -26,44 +24,17 @@ function fakeApi() {
   return { api };
 }
 
-function fakeStream() {
-  const [status] = createSignal<StreamStatus>('connecting');
-  const [error] = createSignal<string>();
-  const created: { subtype: string; canvas: HTMLCanvasElement }[] = [];
-  let closed = 0;
-  const createStream = (options: { subtype: string; canvas: HTMLCanvasElement }): CameraStream => {
-    created.push(options);
-    return { status, error, close: () => closed++ };
-  };
-  return { createStream, created, closed: () => closed };
+function mountPanel(api: CameraApi, createStream: ReturnType<typeof fakeStream>['createStream']) {
+  return mount(() => (
+    <CameraPanel api={api} onClose={() => undefined} createStream={createStream} />
+  ));
 }
-
-let host: HTMLDivElement | undefined;
-let dispose: (() => void) | undefined;
-
-afterEach(() => {
-  dispose?.();
-  host?.remove();
-  host = dispose = undefined;
-});
-
-function mount(api: CameraApi, createStream: ReturnType<typeof fakeStream>['createStream']) {
-  host = document.createElement('div');
-  document.body.appendChild(host);
-  dispose = render(
-    () => <CameraPanel api={api} onClose={() => undefined} createStream={createStream} />,
-    host,
-  );
-  return host;
-}
-
-const tick = () => new Promise((r) => setTimeout(r, 0));
 
 describe('CameraPanel', () => {
   it('switching stream closes the old one and opens the other', () => {
     const { api } = fakeApi();
     const stream = fakeStream();
-    const el = mount(api, stream.createStream);
+    const el = mountPanel(api, stream.createStream);
     el.querySelector<HTMLButtonElement>('button[aria-label="Sub stream"]')!.click();
     expect(stream.closed()).toBe(1);
     expect(stream.created.map((c) => c.subtype)).toEqual(['main', 'sub']);
@@ -74,7 +45,7 @@ describe('CameraPanel', () => {
   it('switches the camera to the Night profile on open, and only then', async () => {
     const { api } = fakeApi();
     const save = vi.spyOn(api, 'saveSettings');
-    mount(api, fakeStream().createStream);
+    mountPanel(api, fakeStream().createStream);
     await tick();
     expect(save).not.toHaveBeenCalled();
 
@@ -83,7 +54,7 @@ describe('CameraPanel', () => {
     const saveGeneral = vi.spyOn(general.api, 'saveSettings');
     vi.useFakeTimers();
     try {
-      mount(general.api, fakeStream().createStream);
+      mountPanel(general.api, fakeStream().createStream);
       await vi.advanceTimersByTimeAsync(200);
       expect(saveGeneral).toHaveBeenCalledWith({ profile: 'night' });
     } finally {
@@ -96,7 +67,7 @@ describe('CameraPanel', () => {
     try {
       const { api } = fakeApi();
       const save = vi.spyOn(api, 'saveSettings');
-      const el = mount(api, fakeStream().createStream);
+      const el = mountPanel(api, fakeStream().createStream);
       await vi.advanceTimersByTimeAsync(0);
       const selected = el.querySelector<HTMLOptionElement>('option:checked')!;
       expect(selected.value).toBe('night');

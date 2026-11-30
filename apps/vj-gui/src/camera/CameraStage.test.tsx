@@ -1,10 +1,8 @@
-import { createSignal } from 'solid-js';
-import { render } from 'solid-js/web';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { PtzRequest } from '@domain/camera/camera';
 import type { CameraApi } from './camera-api';
+import { fakeStream, mount, tick, unmount } from './camera.test-helpers';
 import { CameraStage } from './CameraStage';
-import type { CameraStream, StreamStatus } from './stream';
 
 function fakeApi() {
   const ptz: PtzRequest[] = [];
@@ -19,43 +17,15 @@ function fakeApi() {
   return { api, ptz };
 }
 
-function fakeStream() {
-  const [status, setStatus] = createSignal<StreamStatus>('connecting');
-  const [error, setError] = createSignal<string>();
-  const created: { subtype: string; canvas: HTMLCanvasElement }[] = [];
-  const createStream = (options: { subtype: string; canvas: HTMLCanvasElement }): CameraStream => {
-    created.push(options);
-    return { status, error, close: () => undefined };
-  };
-  return { createStream, created, setStatus, setError };
+function mountStage(api: CameraApi, createStream: ReturnType<typeof fakeStream>['createStream']) {
+  return mount(() => <CameraStage api={api} subtype="main" createStream={createStream} />);
 }
-
-let host: HTMLDivElement | undefined;
-let dispose: (() => void) | undefined;
-
-afterEach(() => {
-  dispose?.();
-  host?.remove();
-  host = dispose = undefined;
-});
-
-function mount(api: CameraApi, createStream: ReturnType<typeof fakeStream>['createStream']) {
-  host = document.createElement('div');
-  document.body.appendChild(host);
-  dispose = render(
-    () => <CameraStage api={api} subtype="main" createStream={createStream} />,
-    host,
-  );
-  return host;
-}
-
-const tick = () => new Promise((r) => setTimeout(r, 0));
 
 describe('CameraStage', () => {
   it('opens the given stream on the canvas and shows its status or error unless it is playing', () => {
     const { api } = fakeApi();
     const stream = fakeStream();
-    const el = mount(api, stream.createStream);
+    const el = mountStage(api, stream.createStream);
     expect(stream.created[0]!.subtype).toBe('main');
     expect(stream.created[0]!.canvas).toBe(el.querySelector('canvas'));
     expect(el.textContent).toContain('connecting…');
@@ -68,7 +38,7 @@ describe('CameraStage', () => {
 
   it('holds an arrow from pointer down to pointer up', async () => {
     const { api, ptz } = fakeApi();
-    const el = mount(api, fakeStream().createStream);
+    const el = mountStage(api, fakeStream().createStream);
     const up = el.querySelector<HTMLButtonElement>('button[aria-label="Tilt up"]')!;
     up.setPointerCapture = () => undefined;
     up.dispatchEvent(new Event('pointerdown', { bubbles: true }));
@@ -79,12 +49,27 @@ describe('CameraStage', () => {
     expect(ptz.at(-1)).toEqual({ direction: 'Up', action: 'stop' });
   });
 
+  it('stops a held move when it goes away mid-hold', async () => {
+    const { api, ptz } = fakeApi();
+    const el = mountStage(api, fakeStream().createStream);
+    const left = el.querySelector<HTMLButtonElement>('button[aria-label="Pan left"]')!;
+    left.setPointerCapture = () => undefined;
+    left.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    await tick();
+    unmount();
+    await tick();
+    expect(ptz).toEqual([
+      { direction: 'Left', action: 'start' },
+      { direction: 'Left', action: 'stop' },
+    ]);
+  });
+
   it('shows a failed PTZ request over the picture until one succeeds', async () => {
     const { api } = fakeApi();
     let fail = true;
     api.ptz = () => (fail ? Promise.reject(new Error('camera busy')) : Promise.resolve());
     const stream = fakeStream();
-    const el = mount(api, stream.createStream);
+    const el = mountStage(api, stream.createStream);
     stream.setStatus('playing');
     const up = el.querySelector<HTMLButtonElement>('button[aria-label="Tilt up"]')!;
     up.setPointerCapture = () => undefined;
@@ -104,7 +89,7 @@ describe('CameraStage', () => {
       ptz.push(request);
       return new Promise<void>((resolve) => answers.push(resolve));
     };
-    const el = mount(api, fakeStream().createStream);
+    const el = mountStage(api, fakeStream().createStream);
     const left = el.querySelector<HTMLButtonElement>('button[aria-label="Pan left"]')!;
     left.setPointerCapture = () => undefined;
     left.dispatchEvent(new Event('pointerdown', { bubbles: true }));
@@ -121,7 +106,7 @@ describe('CameraStage', () => {
 
   it('keeps holding an arrow button pressed after the view had focus', async () => {
     const { api, ptz } = fakeApi();
-    const el = mount(api, fakeStream().createStream);
+    const el = mountStage(api, fakeStream().createStream);
     const stage = el.querySelector<HTMLElement>('[aria-label^="Camera view"]')!;
     const right = el.querySelector<HTMLButtonElement>('button[aria-label="Pan right"]')!;
     right.setPointerCapture = () => undefined;
@@ -137,7 +122,7 @@ describe('CameraStage', () => {
 
   it('drives the camera from the arrow keys while the view is focused', async () => {
     const { api, ptz } = fakeApi();
-    const el = mount(api, fakeStream().createStream);
+    const el = mountStage(api, fakeStream().createStream);
     const stage = el.querySelector<HTMLElement>('[aria-label^="Camera view"]')!;
     stage.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
     stage.dispatchEvent(
