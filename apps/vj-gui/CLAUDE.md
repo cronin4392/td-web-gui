@@ -147,7 +147,7 @@ The TypeScript counterpart of all three is `src/playback/wire.ts`. Each pair
 must agree spelling-for-spelling; nothing checks it.
 
 Loading a scene bypasses parameters entirely — the web calls each SceneLoader
-process directly rather than going through the GUI project.
+process directly.
 
 ## The PTZ camera
 

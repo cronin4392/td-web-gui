@@ -45,7 +45,7 @@ relative to `apps/vj-gui`.
 | **Selected layer**  | The Layer that loading a Scene or Effect and Applying text act on                                                                                                                                                              | Active deck, current output          |
 | **Z layer**         | One of the six Layers above the eight-deep stack — `Z1`–`Z6`; held, not performed                                                                                                                                              | Overlay, aux, extra layer            |
 | **Load**            | Telling a Layer's Loader to play a given Tox path                                                                                                                                                                              | Play, fire, trigger, cue             |
-| **Input project**   | The `.toe` holding the rig's MIDI and audio front end, separate from the GUI project                                                                                                                                           | MIDI project, controllers            |
+| **Input project**   | The `.toe` holding the rig's MIDI and audio front end, and its Color schemes                                                                                                                                                   | MIDI project, controllers            |
 | **BPM**             | The tempo the Input project detects, in beats per minute, published read-only to the web                                                                                                                                       | Tempo, beat, rate, speed             |
 | **Beat period**     | How many beats one cycle of the rig's beat-driven motion lasts — 1, 2 or 4                                                                                                                                                     | Division, multiplier, bars           |
 | **Status bar**      | The bar along the bottom of the GUI: the links menu, Live mode toggle, camera and full-screen buttons on the left; BPM, Beat period, the audio meter and the clock on the right                                                | Footer, toolbar, tempo row           |
@@ -59,12 +59,12 @@ relative to `apps/vj-gui`.
 
 ## Color
 
-| Term              | Definition                                                                                            | Aliases to avoid                    |
-| ----------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| **Color scheme**  | One selectable set of colors, a COMP in the GUI project; its path is its identity on the wire         | Palette, swatch, color, gradient    |
-| **Color group**   | The COMP a Color scheme is filed under, and one tab in the picker — Colors, Spectrum, Ramp, RampWhite | Category, color tag, palette folder |
-| **Active scheme** | The Color scheme currently driving the GUI, held in TD's `Activecolorpath`                            | Current color, selected palette     |
-| **Ramp**          | The gradient a Color scheme paints, sampled by TD into stops the web draws as CSS                     | Gradient, colormap, LUT             |
+| Term              | Definition                                                                                                    | Aliases to avoid                    |
+| ----------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| **Color scheme**  | One selectable set of colors, a COMP in the Input project's Colors tool; its path is its identity on the wire | Palette, swatch, color, gradient    |
+| **Color group**   | The COMP a Color scheme is filed under, and one tab in the picker — Colors, Spectrum, Ramp, RampWhite         | Category, color tag, palette folder |
+| **Active scheme** | The Color scheme currently driving the rig, held in the Colors tool's `Activecolorpath`                       | Current color, selected palette     |
+| **Ramp**          | The gradient a Color scheme paints, sampled by TD into stops the web draws as CSS                             | Gradient, colormap, LUT             |
 
 - A **Color scheme** sits inside exactly one **Color group**; scheme names repeat across groups (`BlueGreen` is in both Colors and Spectrum), so a name alone never identifies one.
 - Selecting a **Color scheme** writes its path and nothing else — the **Active scheme** is the only state, and every color TouchDesigner derives hangs off it.
