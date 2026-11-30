@@ -14,7 +14,7 @@ import { LayerPreviews } from './playback/LayerPreviews';
 import { SceneSelector } from './catalog/SceneSelector';
 import { TextPanel } from './textpanel/TextPanel';
 import { ColorsPanel } from './playback/ColorsPanel';
-import { CameraPreview } from './camera/CameraPreview';
+import { CameraFeed } from './camera/CameraFeed';
 import { StatusBar } from './StatusBar';
 import { LiveModeProvider } from './usage/LiveMode';
 import { UsageReporter } from './usage/UsageReporter';
@@ -56,7 +56,7 @@ export function App(props: AppProps): JSX.Element {
               <EffectSelector />
               <div class={styles.stack}>
                 <ColorsPanel class={styles.stretch} />
-                <CameraPreview />
+                <CameraFeed />
               </div>
               <StatusBar class={styles.status} />
             </main>

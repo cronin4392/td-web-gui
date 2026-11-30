@@ -166,7 +166,7 @@ and `rtsp.ts` + `h264.ts` run the RTSP session and depacketize the H.264 into
 access units, which `camera-api-plugin.ts` relays as one chunked response of
 `domain/camera/stream.ts` records (nothing before the first keyframe; a backed-up
 response skips to the next one). `src/camera/` is the dialog behind the Status
-bar's camera button and the camera preview under the Colors panel. Both show
+bar's camera button and the Camera feed under the Colors panel. Both show
 the feed and the pan/tilt arrows through `CameraStage`, each over a stream of
 its own; its `stream.ts` decodes those records with WebCodecs onto a canvas, so
 the GUI must be opened on `localhost` or over `https`.
@@ -175,7 +175,7 @@ page in a new tab, at an address hardcoded to match `VJ_CAMERA_HOST`.
 
 Opening the dialog switches the camera to the Night profile, because the rig
 runs on it and editing any other profile changes nothing you can see. It opens
-the main stream, since the sub stream is disabled on this camera. The preview
+the main stream, since the sub stream is disabled on this camera. The Camera feed
 holds a main stream of its own from page load, and never switches the profile.
 
 ## Testing
