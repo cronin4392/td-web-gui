@@ -155,7 +155,9 @@
      and a band across the middle of the picture would hide the scene. */
   .overrides {
     position: absolute;
-    display: block;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-m);
     inset-inline: var(--spacing-m);
     top: 50%;
     overflow: hidden;
