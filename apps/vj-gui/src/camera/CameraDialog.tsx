@@ -13,13 +13,11 @@ import { RadioGroup } from '@/ui/RadioGroup';
 import { cameraApi, type CameraApi } from './camera-api';
 import { CameraStage } from './CameraStage';
 import { createCameraSettingsStore } from './settings';
-import type { createCameraStream } from './stream';
+import { DEFAULT_STREAM, type createCameraStream } from './stream';
 import styles from './CameraDialog.module.css';
 
 /** Edits to a profile only show while it runs, and the rig runs on Night. */
 const DEFAULT_PROFILE: Profile = 'night';
-/** The sub stream is off on this camera; the main one is the picture being tuned anyway. */
-export const DEFAULT_STREAM: StreamSubtype = 'main';
 
 const STREAMS: { subtype: StreamSubtype; label: string }[] = [
   { subtype: 'main', label: 'Main' },
