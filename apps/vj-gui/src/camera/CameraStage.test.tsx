@@ -79,6 +79,24 @@ describe('CameraStage', () => {
     expect(ptz.at(-1)).toEqual({ direction: 'Up', action: 'stop' });
   });
 
+  it('shows a failed PTZ request over the picture until one succeeds', async () => {
+    const { api } = fakeApi();
+    let fail = true;
+    api.ptz = () => (fail ? Promise.reject(new Error('camera busy')) : Promise.resolve());
+    const stream = fakeStream();
+    const el = mount(api, stream.createStream);
+    stream.setStatus('playing');
+    const up = el.querySelector<HTMLButtonElement>('button[aria-label="Tilt up"]')!;
+    up.setPointerCapture = () => undefined;
+    up.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    await tick();
+    expect(el.textContent).toContain('camera busy');
+    fail = false;
+    up.dispatchEvent(new Event('pointerup', { bubbles: true }));
+    await tick();
+    expect(el.textContent).not.toContain('camera busy');
+  });
+
   it('sends each PTZ request only after the one before it has finished', async () => {
     const { api, ptz } = fakeApi();
     const answers: (() => void)[] = [];
