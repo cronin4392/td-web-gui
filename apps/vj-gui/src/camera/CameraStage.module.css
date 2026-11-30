@@ -62,6 +62,10 @@
     }
   }
 
+  .stage:focus-visible .glyph {
+    opacity: 1;
+  }
+
   .glyph {
     display: grid;
     width: var(--glyph-size);

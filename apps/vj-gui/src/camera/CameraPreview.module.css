@@ -6,7 +6,13 @@
   .panel .stage {
     --glyph-size: 1.75rem;
     --arrow-inset: var(--spacing-s);
-    --arrow-idle-opacity: 0;
     font-size: var(--text-s);
+  }
+
+  /* Hover is the only reveal, so a touch screen keeps them showing. */
+  @media (hover: hover) {
+    .panel .stage {
+      --arrow-idle-opacity: 0;
+    }
   }
 }
