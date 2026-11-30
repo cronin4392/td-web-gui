@@ -37,4 +37,22 @@
   .status {
     grid-column: 1 / -1;
   }
+
+  /* Panels sharing one grid cell, so the cell itself is only the gap between them. */
+  .stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-m);
+    min-height: 0;
+    background-color: transparent;
+  }
+
+  .stack > * {
+    background-color: var(--color-surface);
+  }
+
+  .stretch {
+    flex: 1;
+    min-height: 0;
+  }
 }

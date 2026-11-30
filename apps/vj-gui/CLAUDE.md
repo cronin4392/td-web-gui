@@ -166,7 +166,8 @@ and `rtsp.ts` + `h264.ts` run the RTSP session and depacketize the H.264 into
 access units, which `camera-api-plugin.ts` relays as one chunked response of
 `domain/camera/stream.ts` records (nothing before the first keyframe; a backed-up
 response skips to the next one). `src/camera/` is the dialog behind the Status
-bar's camera button; its `stream.ts` decodes those records with WebCodecs
+bar's camera button and the camera preview under the Colors panel, which opens
+the same dialog; its `stream.ts` decodes those records with WebCodecs
 onto a canvas, so the GUI must be opened on `localhost` or over `https`.
 The Status bar's Webcam link is the exception: it opens the camera's own web
 page in a new tab, at an address hardcoded to match `VJ_CAMERA_HOST`.

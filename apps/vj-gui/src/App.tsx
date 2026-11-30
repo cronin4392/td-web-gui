@@ -14,6 +14,7 @@ import { LayerPreviews } from './playback/LayerPreviews';
 import { SceneSelector } from './catalog/SceneSelector';
 import { TextPanel } from './textpanel/TextPanel';
 import { ColorsPanel } from './playback/ColorsPanel';
+import { CameraPreview } from './camera/CameraPreview';
 import { StatusBar } from './StatusBar';
 import { LiveModeProvider } from './usage/LiveMode';
 import { UsageReporter } from './usage/UsageReporter';
@@ -53,7 +54,10 @@ export function App(props: AppProps): JSX.Element {
               <SceneSelector class={styles.scenes} />
               <TextPanel wordbank={store} textState={textState} />
               <EffectSelector />
-              <ColorsPanel />
+              <div class={styles.stack}>
+                <ColorsPanel class={styles.stretch} />
+                <CameraPreview />
+              </div>
               <StatusBar class={styles.status} />
             </main>
           </LiveModeProvider>

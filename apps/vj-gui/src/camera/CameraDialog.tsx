@@ -27,7 +27,7 @@ const ARROWS: { direction: PtzDirection; label: string; glyph: string; key: stri
 /** Edits to a profile only show while it runs, and the rig runs on Night. */
 const DEFAULT_PROFILE: Profile = 'night';
 /** The sub stream is off on this camera; the main one is the picture being tuned anyway. */
-const DEFAULT_STREAM: StreamSubtype = 'main';
+export const DEFAULT_STREAM: StreamSubtype = 'main';
 
 const STREAMS: { subtype: StreamSubtype; label: string }[] = [
   { subtype: 'main', label: 'Main' },
