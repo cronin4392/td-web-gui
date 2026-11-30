@@ -1,18 +1,3 @@
-/**
- * The Input project's Color schemes, as a tab per Color group and a swatch per
- * scheme. Clicking one writes its path to `activeColorScheme`, which is the
- * whole of selecting it — everything downstream in TouchDesigner hangs off that
- * one parameter.
- *
- * The catalog arrives by `call` rather than as a readout, so it is fetched once
- * the connection syncs and re-fetched if it syncs again. Must render inside
- * `InputProvider`.
- *
- * Which tab is open is local state. Its TD counterpart, `Activecolorgroup`, is
- * a bind-mode par that td-core would refuse to write, and there is no reason for
- * the web's tab and the panel's to agree anyway.
- */
-
 import { createEffect, createSignal, For, Show, type JSX } from 'solid-js';
 import { colorStopsGradient } from '@/ui/gradient';
 import type { UsageSort } from '@/usage/createUsageSort';
@@ -24,6 +9,7 @@ export function ColorSelector(props: { usage: UsageSort; class?: string }): JSX.
   const connection = InputClient.useConnection();
   const active = InputClient.signal('activeColorScheme');
   const [groups, setGroups] = createSignal<ColorGroup[]>([]);
+  // Not TD's `Activecolorgroup`: that is a bind-mode par td-core refuses to write.
   const [pickedGroup, setPickedGroup] = createSignal<string>();
   const tabRefs = new Map<string, HTMLButtonElement>();
 
