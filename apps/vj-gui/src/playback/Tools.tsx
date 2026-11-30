@@ -1,5 +1,4 @@
 import type { JSX } from 'solid-js';
-import { AudioMeter } from './AudioMeter';
 import { ColorSelector } from './ColorSelector';
 import { inputInstance } from './layers';
 import { loaderInstances } from './wire';
@@ -11,7 +10,6 @@ export function Tools(): JSX.Element {
     <div class={styles.tools}>
       <PanelHeader title="Tools" />
       <ColorSelector class={styles.schemes} />
-      <AudioMeter />
       {/* Hidden for now — re-enable by dropping `u-hidden`. */}
       <p class={`${styles.binding} u-hidden`}>
         Bound to{' '}
