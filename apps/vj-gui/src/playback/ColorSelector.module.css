@@ -6,20 +6,12 @@
     min-height: 0;
   }
 
-  .bar {
+  .tabs {
     display: flex;
-    flex-shrink: 0;
-    align-items: start;
+    flex-wrap: wrap;
     gap: var(--spacing-s);
     padding-bottom: var(--spacing-s);
     border-bottom: 1px solid var(--color-border);
-  }
-
-  .tabs {
-    display: flex;
-    flex: 1;
-    flex-wrap: wrap;
-    gap: var(--spacing-s);
   }
 
   .tab {

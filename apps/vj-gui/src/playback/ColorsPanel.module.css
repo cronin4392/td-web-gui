@@ -1,5 +1,5 @@
 @layer components {
-  .tools {
+  .colors {
     display: flex;
     flex-direction: column;
     gap: var(--spacing-m);
@@ -15,7 +15,7 @@
     min-height: 0;
   }
 
-  /* Sits at the foot of the column, below whatever the tools leave. */
+  /* Sits at the foot of the column, below whatever the schemes leave. */
   .binding {
     margin-block-start: auto;
     font-size: var(--text-m);

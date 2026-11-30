@@ -11,6 +11,9 @@ export interface CameraStream {
   close: () => void;
 }
 
+/** The sub stream is disabled on this camera. */
+export const DEFAULT_STREAM: StreamSubtype = 'main';
+
 /** Past this many undecoded frames the stream is behind; skip to the next keyframe. */
 const MAX_QUEUED_FRAMES = 8;
 const RTP_HZ = 90_000;

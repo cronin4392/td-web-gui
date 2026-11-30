@@ -5,29 +5,19 @@ import {
   PROFILE_MODE_LABELS,
   PROFILES,
   type Profile,
-  type PtzDirection,
   type StreamSubtype,
 } from '@domain/camera/camera';
 import { PanelHeader, PanelHeaderButton } from '@/ui/PanelHeader';
 import { RadioButton } from '@/ui/RadioButton';
 import { RadioGroup } from '@/ui/RadioGroup';
 import { cameraApi, type CameraApi } from './camera-api';
-import { createPtzHold } from './ptz-hold';
+import { CameraStage } from './CameraStage';
 import { createCameraSettingsStore } from './settings';
-import { createCameraStream, type CameraStream } from './stream';
+import { DEFAULT_STREAM, type createCameraStream } from './stream';
 import styles from './CameraDialog.module.css';
-
-const ARROWS: { direction: PtzDirection; label: string; glyph: string; key: string }[] = [
-  { direction: 'Up', label: 'Tilt up', glyph: '▲', key: 'ArrowUp' },
-  { direction: 'Down', label: 'Tilt down', glyph: '▼', key: 'ArrowDown' },
-  { direction: 'Left', label: 'Pan left', glyph: '◀', key: 'ArrowLeft' },
-  { direction: 'Right', label: 'Pan right', glyph: '▶', key: 'ArrowRight' },
-];
 
 /** Edits to a profile only show while it runs, and the rig runs on Night. */
 const DEFAULT_PROFILE: Profile = 'night';
-/** The sub stream is off on this camera; the main one is the picture being tuned anyway. */
-const DEFAULT_STREAM: StreamSubtype = 'main';
 
 const STREAMS: { subtype: StreamSubtype; label: string }[] = [
   { subtype: 'main', label: 'Main' },
@@ -68,42 +58,8 @@ export function CameraPanel(props: {
     if (current && current.profile !== DEFAULT_PROFILE) store.update({ profile: DEFAULT_PROFILE });
   });
 
-  const [ptzError, setPtzError] = createSignal<string>();
-  // One at a time: a `stop` that overtakes its `start` leaves the camera moving.
-  let ptzQueue = Promise.resolve();
-  const hold = createPtzHold((request) => {
-    ptzQueue = ptzQueue
-      .then(() => props.api.ptz(request))
-      .then(
-        () => {
-          setPtzError(undefined);
-        },
-        (err: unknown) => {
-          setPtzError(err instanceof Error ? err.message : String(err));
-        },
-      );
-  });
-  onCleanup(() => hold.releaseAll());
-
   // Not deduplicated: pressing the current stream's button reconnects it.
   const [subtype, setSubtype] = createSignal<StreamSubtype>(DEFAULT_STREAM, { equals: false });
-  const [stream, setStream] = createSignal<CameraStream>();
-  let canvas!: HTMLCanvasElement;
-  createEffect(() => {
-    const next = (props.createStream ?? createCameraStream)({ subtype: subtype(), canvas });
-    setStream(next);
-    onCleanup(() => next.close());
-  });
-
-  const overlay = () => {
-    const s = stream();
-    if (!s || s.status() === 'playing') return undefined;
-    return s.error() ?? `${s.status()}…`;
-  };
-
-  function arrowFor(key: string) {
-    return ARROWS.find((a) => a.key === key);
-  }
 
   return (
     <section class={styles.panel}>
@@ -126,52 +82,10 @@ export function CameraPanel(props: {
       </PanelHeader>
 
       <div class={styles.body}>
-        <div
-          class={styles.stage}
-          tabIndex={0}
-          aria-label="Camera view: arrow keys pan and tilt while held"
-          onKeyDown={(event) => {
-            const arrow = arrowFor(event.key);
-            if (!arrow) return;
-            event.preventDefault();
-            if (!event.repeat) hold.press(arrow.direction);
-          }}
-          onKeyUp={(event) => {
-            const arrow = arrowFor(event.key);
-            if (arrow) hold.release(arrow.direction);
-          }}
-          onFocusOut={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-              hold.releaseAll();
-            }
-          }}
-        >
-          <canvas ref={canvas} class={styles.video} />
-          <Show when={overlay()}>{(text) => <p class={styles.overlay}>{text()}</p>}</Show>
-          <For each={ARROWS}>
-            {(arrow) => (
-              <button
-                type="button"
-                class={`${styles.arrow} ${styles[arrow.direction.toLowerCase()]}`}
-                aria-label={arrow.label}
-                onPointerDown={(event) => {
-                  event.currentTarget.setPointerCapture(event.pointerId);
-                  hold.press(arrow.direction);
-                }}
-                onPointerUp={() => hold.release(arrow.direction)}
-                onPointerCancel={() => hold.release(arrow.direction)}
-                onLostPointerCapture={() => hold.release(arrow.direction)}
-              >
-                <span class={styles.glyph}>{arrow.glyph}</span>
-              </button>
-            )}
-          </For>
-        </div>
+        <CameraStage api={props.api} subtype={subtype()} createStream={props.createStream} />
 
         <div class={styles.controls}>
-          <Show when={ptzError() ?? store.error()}>
-            {(message) => <p class={styles.error}>{message()}</p>}
-          </Show>
+          <Show when={store.error()}>{(message) => <p class={styles.error}>{message()}</p>}</Show>
           <Show when={store.settings()}>
             {(settings) => (
               <>
