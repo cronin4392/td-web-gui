@@ -1,26 +1,20 @@
 @layer components {
   .meter {
-    display: grid;
-    gap: var(--spacing-s);
-  }
-
-  .band {
-    display: grid;
-    grid-template-columns: 2.5rem minmax(0, 1fr);
+    display: flex;
     align-items: center;
     gap: var(--spacing-m);
+    color: var(--color-label);
   }
 
-  .label {
-    font-family: var(--font-mono);
-    font-size: var(--text-s);
-    color: var(--color-label);
-    text-transform: uppercase;
+  .bands {
+    display: grid;
+    gap: 3px;
   }
 
   .track {
     overflow: hidden;
-    height: var(--spacing-m);
+    width: 2.5rem;
+    height: 3px;
     background: var(--color-action-dim);
   }
 

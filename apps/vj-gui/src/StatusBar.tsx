@@ -1,5 +1,6 @@
 import type { JSX } from 'solid-js';
 import { CameraButton } from './camera/CameraButton';
+import { AudioMeter } from './playback/AudioMeter';
 import { BeatPeriod } from './playback/BeatPeriod';
 import { BpmReadout } from './playback/BpmReadout';
 import { Clock } from './ui/Clock';
@@ -50,6 +51,7 @@ export function StatusBar(props: { class?: string }): JSX.Element {
       <div class={styles.group}>
         <BpmReadout />
         <BeatPeriod />
+        <AudioMeter />
         <Clock />
       </div>
     </footer>
