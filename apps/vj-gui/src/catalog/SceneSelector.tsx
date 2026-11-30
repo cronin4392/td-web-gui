@@ -204,7 +204,6 @@ export function SceneSelector(props: { class?: string }): JSX.Element {
                       ? { 'background-image': `url("${scene.thumbnail}")` }
                       : undefined
                   }
-                  title={scene.name}
                   disabled={!scene.path}
                   onClick={() => {
                     setSearch('');
