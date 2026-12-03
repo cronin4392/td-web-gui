@@ -1,0 +1,45 @@
+@layer components {
+  .cell {
+    &[data-dragging='true'] {
+      opacity: 0.4;
+    }
+
+    &[data-drop='true'] {
+      outline: 2px solid var(--color-action);
+      outline-offset: 1px;
+    }
+  }
+
+  .vacant {
+    aspect-ratio: 16 / 9;
+    border: 1px dashed var(--color-text-faint);
+  }
+
+  .diamond {
+    --icon-box: 28px;
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--color-action);
+    pointer-events: none;
+  }
+
+  .missing {
+    border-style: dashed;
+    cursor: default;
+  }
+
+  .missingMark {
+    position: absolute;
+    top: 0;
+    left: 0;
+    padding: var(--spacing-s);
+    font-size: var(--text-s);
+    color: var(--color-attention);
+  }
+
+  .missing .missingCaption {
+    color: var(--color-text-faint);
+  }
+}

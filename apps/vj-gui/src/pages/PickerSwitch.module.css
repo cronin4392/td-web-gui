@@ -1,0 +1,27 @@
+@layer components {
+  /* Bleeds through the header's padding, so a tab is the header's full height and the first sits flush left. */
+  .tabs {
+    display: flex;
+    align-self: stretch;
+    margin: calc(-1 * var(--spacing-s)) 0 calc(-1 * var(--spacing-s)) calc(-1 * var(--spacing-m));
+  }
+
+  .tab {
+    padding: 0 var(--spacing-m);
+    font-size: var(--text-s);
+    white-space: nowrap;
+    color: var(--color-action);
+    transition: var(--hover-fade);
+
+    &:hover {
+      background: var(--color-action-hover);
+      transition: none;
+    }
+
+    /* The open tab is the panel's title: it takes the panel's own surface and the title's ink. */
+    &[aria-selected='true'] {
+      background: var(--color-surface);
+      color: var(--color-text);
+    }
+  }
+}

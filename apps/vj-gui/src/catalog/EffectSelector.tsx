@@ -12,10 +12,12 @@ import { createUsageSort } from '@/usage/createUsageSort';
 import { PickerToolbar } from './PickerToolbar';
 import { PanelHeader } from '@/ui/PanelHeader';
 import { createContextMenu, type MenuItems } from '@/ui/ContextMenu';
+import { usePickerClipboard } from '@/pages/PickerClipboard';
 import styles from './EffectSelector.module.css';
 
 export function EffectSelector(): JSX.Element {
   const { loadTox } = usePlayback();
+  const clipboard = usePickerClipboard();
   const picker = createCatalogPicker<EffectCatalog>({
     fetch: fetchEffectCatalog,
     sync: syncEffectCatalog,
@@ -48,6 +50,8 @@ export function EffectSelector(): JSX.Element {
 
   function effectMenu(effect: Effect): MenuItems {
     return [
+      { label: 'Copy', onSelect: () => clipboard.copy({ kind: 'effect', name: effect.name }) },
+      'separator',
       {
         label: 'Favorite',
         checked: effect.favorite,

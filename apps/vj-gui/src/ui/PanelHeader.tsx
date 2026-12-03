@@ -3,12 +3,15 @@ import styles from './PanelHeader.module.css';
 
 export function PanelHeader(props: {
   title: string;
+  heading?: JSX.Element;
   class?: string;
   children?: JSX.Element;
 }): JSX.Element {
   return (
     <header class={[styles.header, props.class].filter(Boolean).join(' ')}>
-      <h2 class={styles.title}>{props.title}</h2>
+      <Show when={props.heading} fallback={<h2 class={styles.title}>{props.title}</h2>}>
+        {props.heading}
+      </Show>
       <Show when={props.children}>
         <div class={styles.actions}>{props.children}</div>
       </Show>

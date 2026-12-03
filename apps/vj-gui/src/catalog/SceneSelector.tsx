@@ -19,6 +19,7 @@ import { PanelHeader } from '@/ui/PanelHeader';
 import { RadioButton } from '@/ui/RadioButton';
 import { RadioGroup } from '@/ui/RadioGroup';
 import { createContextMenu, type MenuItems } from '@/ui/ContextMenu';
+import { usePickerClipboard } from '@/pages/PickerClipboard';
 import { adjustReorderTarget, hasDragMime, moveItem } from '@/ui/dnd';
 import styles from './SceneSelector.module.css';
 
@@ -28,8 +29,13 @@ import styles from './SceneSelector.module.css';
 const TAG_MIME = 'application/x-td-tag';
 const SCENE_MIME = 'application/x-td-scene';
 
-export function SceneSelector(props: { class?: string }): JSX.Element {
+export function SceneSelector(props: {
+  class?: string;
+  hidden?: boolean;
+  heading?: JSX.Element;
+}): JSX.Element {
   const { loadTox, selectedLevel } = usePlayback();
+  const clipboard = usePickerClipboard();
   const picker = createCatalogPicker<Catalog>({
     fetch: fetchCatalog,
     sync: syncCatalog,
@@ -103,6 +109,8 @@ export function SceneSelector(props: { class?: string }): JSX.Element {
       onSelect: () => void picker.edit(() => setSceneTag(scene.name, tag, false)),
     }));
     return [
+      { label: 'Copy', onSelect: () => clipboard.copy({ kind: 'scene', name: scene.name }) },
+      'separator',
       {
         label: scene.hidden ? 'Show' : 'Hide',
         checked: scene.hidden,
@@ -151,8 +159,8 @@ export function SceneSelector(props: { class?: string }): JSX.Element {
   }
 
   return (
-    <section class={[styles.selector, props.class].filter(Boolean).join(' ')}>
-      <PanelHeader title="Scenes">
+    <section class={[styles.selector, props.class].filter(Boolean).join(' ')} hidden={props.hidden}>
+      <PanelHeader title="Scenes" heading={props.heading}>
         <input
           type="search"
           class={styles.search}

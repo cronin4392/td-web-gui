@@ -33,8 +33,18 @@ relative to `apps/vj-gui`.
 | **Favorite**       | An Effect the picker also lists up top; authored in the GUI, never scanned                                                                            | Starred, pinned, bookmarked    |
 | **Show hidden**    | The picker state that lists the Hidden entries beside the rest, the only way to unhide one                                                            | Edit mode, manage mode, unlock |
 | **Tag rail**       | The Scene picker's row of Tags under the grid, in picker order, with All pinned first — every authored Tag, including one whose Scenes are all Hidden | Tag list, sidebar, tabs        |
-| **Context menu**   | The right-click menu on an item — every authored edit that item offers, and nowhere else                                                              | Right-click menu, actions      |
+| **Context menu**   | The right-click menu on an item — every authored edit that item offers, and nowhere else; a Scene, an Effect and a Page slot also offer Copy there    | Right-click menu, actions      |
 | **Scene tile**     | A Scene's thumbnail button in the Scene picker; clicking it loads the Scene on the Selected layer, dragging it onto the Tag rail files it             | Card, cell                     |
+
+## Pages
+
+| Term                 | Definition                                                                                                                                              | Aliases to avoid                    |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| **Page**             | A named grid, eight Page slots wide, that Scenes and Effects are placed on by hand; authored end to end                                                 | Deck, bank, tab, composition        |
+| **Page slot**        | One position on a Page, counted left to right then down; empty, or holding one Scene or Effect by kind and name                                         | Slot (on its own), cell, clip       |
+| **Page picker**      | The panel that shows one Page at a time with a rail of every Page under it; it swaps with the Scene picker, and clicking a filled Page slot Loads it    | Grid, clip launcher, deck           |
+| **Missing**          | A Page slot whose Scene or Effect is no longer in its catalog; it keeps its place and its name, and cannot be Loaded                                    | Broken, orphaned, dangling          |
+| **Picker clipboard** | The one Scene or Effect last copied from a Context menu, held in the page's memory until the next Copy or a reload; only a Page slot can be pasted into | Clipboard (on its own), copy buffer |
 
 ## Playback
 
@@ -145,6 +155,12 @@ relative to `apps/vj-gui`.
 - A **Tag**'s place in the **Tag rail** is authored too, which is what separates it from a **Rank**: a **Rank** is scanned from `meta.json` and orders **Scenes**, while the rail's order is dragged by hand and orders **Tags**.
 - A **Favorite** is a second listing of an **Effect**, not a move: the same **Effect** stays in the full list too, in name order.
 - An **Effect** sits inside exactly one **Group** on disk, and the **Effect catalog** deliberately forgets which.
+- A **Page slot** holds a reference, not the **Scene** or **Effect** itself: the same one can sit in any number of **Page slots**, on any number of **Pages**, and a **Page slot** owns no layout, color or text.
+- The **Pages** live in `data/pages.db`, apart from both catalogs, so nothing ties a **Page slot** to a catalog row: a **Sync** that prunes a **Scene** leaves its **Page slots** in place as **Missing**, and they resolve again if the **Scene** comes back under the same name. This is the opposite of a **Tag**, which dies with the row.
+- The **Page picker** is the one place **Scenes** and **Effects** share a list, and it does so without mixing the catalogs — it reads both and resolves each **Page slot** by kind and name. An **Effect** has no thumbnail, so its **Page slot** draws a diamond instead.
+- A **Page slot** is filled by paste and by nothing else: Copy on a **Scene tile**, an **Effect** or another **Page slot** fills the **Picker clipboard**, and Paste on a **Page slot** writes it there, replacing what the slot held. Dragging a **Page slot** moves it; dropped on a filled one, the two trade places. Holding the drag over another **Page** in the rail for one second switches to that **Page**, so the drop can land there.
+- **Hidden**, **Tags**, **Rank**, **Favorite** and **Usage sort** mean nothing in the **Page picker**: a **Hidden** **Scene** placed on a **Page** shows and Loads like any other.
+- The **Picker clipboard** is not the rig's Layer copy and paste (`copyLayer` / `pasteLayer` from the MIDI buttons), which carries a Layer's Tox, layout, color and Overrides to another Layer.
 - A **Wordbank** holds one or more **Phrase lists** plus the **Recent** list; a **Phrase list** holds zero or more **Phrases** in a user-set order.
 - A **Color group** is not a **Group** (the Effect folder) and its list is not a **catalog** — it is enumerated live from TouchDesigner, not synced from disk.
 - **Applying** text is one path whatever its source — typed into a **Text field**, or a **Pick** from a **Phrase list**, **Recent**, the **Show tab** or **Search**. A **Phrase** is only ever a saved **Wordbank** entry; once applied it is just text in an **Override**.
@@ -176,6 +192,7 @@ relative to `apps/vj-gui`.
 ## Flagged ambiguities
 
 - **"Scene" was overloaded three ways in the code; two remain.** It still means (a) pickable content backed by `meta.json`, and (c) the Loader's calls — `loadScene` on the wire, wrapped by `loadOnLayer`, which loads any Tox including an **Effect**, and `clearScene`, the Loader's half of **Clear layer** (the Overrides and the layout and color are reset from the web). Ambiguity (b) — `SceneId`, `sceneInstances`, `SceneConnections` all naming **Layers** — is now **resolved**: those are `LayerId`, `loaderInstances`, `LayerConnections` (and `LoaderId`, `LoaderCalls`, `LoaderParams`, `LoaderClient`, `LoaderProvider`) throughout `src/`. `src/playback/wire.ts` is now the one file where the legacy `scene*` wire vocabulary is defined — `loadScene`, `clearScene` and the `sceneA`/`sceneB` instance ids are TD's own contract, not this project's to rename. Outside it, only the typed call sites spell the calls: `src/playback/clients.tsx` (`loadScene`) and `src/playback/LayerPreviews.tsx` (`clearScene`). Renaming the TD-side call itself is a breaking change and has not been done.
+- **"Slot" means three things, so it never stands alone.** A **Text slot** is a position in a text list, a **Page slot** is a position on a **Page**, and plain "slot" is still an alias to avoid for a **Layer**.
 - **"Effect" collides with the `3 Effect` group folder.** That folder is one **Group** among several; every folder under the **Effect** root is an **Effect** regardless of which **Group** it sits in.
 - **"Library" vs "catalog" — resolved on the GUI side.** What was `library.ts`'s saved text/phrase state is now the **Wordbank** (`domain/wordbank/wordbank.ts`), a name **Catalog** no longer has to share. `sceneLibrary` is still the TouchDesigner-side table this project no longer reads; neither it nor the **Wordbank** is a **catalog** — use **catalog** only for the synced set of **Scenes** or **Effects**.
 - **The text wire names are TouchDesigner's, not this glossary's.** `textList` carries the **Layer text list**, and `textVars` — written to the TD table `table_show_info` — carries the **Named values**. They are TD's contract and stay as spelled; don't rename them to match, and don't name anything of this app's after them. Only `src/playback/wire.ts`, `td/scene-config.py` and `src/textstate/TextDelivery.tsx` (which looks the signals up) should spell them.
