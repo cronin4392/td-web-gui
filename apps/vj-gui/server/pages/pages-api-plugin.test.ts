@@ -91,6 +91,10 @@ describe('pagesApiHandler', () => {
     ['a kind that is neither scene nor effect', { position: 0, kind: 'scheme', name: 'Tunnel' }],
     ['a fractional position', { position: 1.5, kind: 'scene', name: 'Tunnel' }],
     ['a negative position', { position: -1, kind: 'scene', name: 'Tunnel' }],
+    [
+      'a position past the last row a page can have',
+      { position: 512, kind: 'scene', name: 'Tunnel' },
+    ],
     ['a blank name', { position: 0, kind: 'scene', name: '' }],
   ])('rejects %s as a 400 and stores nothing', async (_, slot) => {
     const [page] = await pagesAfter('/create', { name: 'A' });

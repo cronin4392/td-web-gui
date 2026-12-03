@@ -1,6 +1,8 @@
 import { TOX_KINDS, type ToxKind } from '../usage/usage';
 
 export const PAGE_COLUMNS = 8;
+// The picker renders every position up to the last filled one, so a position needs a ceiling.
+export const MAX_PAGE_ROWS = 64;
 
 export interface PageEntry {
   kind: ToxKind;
@@ -24,7 +26,7 @@ export function isPageEntry(x: unknown): x is PageEntry {
 }
 
 export function isSlotPosition(x: unknown): x is number {
-  return Number.isInteger(x) && (x as number) >= 0;
+  return Number.isInteger(x) && (x as number) >= 0 && (x as number) < MAX_PAGE_ROWS * PAGE_COLUMNS;
 }
 
 function isPageSlot(x: unknown): x is PageSlot {
@@ -49,5 +51,5 @@ export function isPages(x: unknown): x is Page[] {
 /** One empty row always follows the last filled one, so there is somewhere to paste. */
 export function pageRows(page: Page): number {
   const last = Math.max(-1, ...page.slots.map((slot) => slot.position));
-  return Math.floor(last / PAGE_COLUMNS) + 2;
+  return Math.min(Math.floor(last / PAGE_COLUMNS) + 2, MAX_PAGE_ROWS);
 }

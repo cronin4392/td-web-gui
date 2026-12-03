@@ -1,38 +1,18 @@
 import { randomUUID } from 'node:crypto';
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { Page, PageEntry, PageSlot } from '../../domain/pages/pages';
-import {
-  catalogDbPath,
-  openCatalogDb,
-  transaction,
-  type TableColumns,
-} from '../platform/catalog-db';
+import { catalogDbPath, requireRestoredDb, transaction } from '../platform/catalog-db';
 
-const TABLE_COLUMNS: TableColumns = {
-  pages: {
-    id: 'TEXT PRIMARY KEY NOT NULL',
-    name: 'TEXT NOT NULL',
-    position: 'INTEGER NOT NULL',
-  },
-  page_slots: {
-    page_id: 'TEXT NOT NULL',
-    position: 'INTEGER NOT NULL',
-    kind: 'TEXT NOT NULL',
-    name: 'TEXT NOT NULL',
-  },
-};
-
-const DDL = `
-  DROP TABLE IF EXISTS page_slots;
-  DROP TABLE IF EXISTS pages;
-  CREATE TABLE pages (
+const SCHEMA = `
+  CREATE TABLE IF NOT EXISTS pages (
     id       TEXT PRIMARY KEY NOT NULL,
     name     TEXT NOT NULL,
     position INTEGER NOT NULL
   );
-  -- kind and name point into another database, so nothing here can enforce them:
-  -- a slot whose Scene or Effect left its catalog stays, and the picker draws it as missing.
-  CREATE TABLE page_slots (
+  -- kind and name point into another database, so nothing here can enforce them.
+  CREATE TABLE IF NOT EXISTS page_slots (
     page_id  TEXT NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
     position INTEGER NOT NULL,
     kind     TEXT NOT NULL,
@@ -45,8 +25,15 @@ export function pagesDbPath(): string {
   return catalogDbPath('VJ_PAGES_DB', 'pages.db');
 }
 
+// Not openCatalogDb: its schema repair drops tables, and no Scan can bring a Page back.
 export function openPagesDb(path: string): DatabaseSync {
-  return openCatalogDb(path, TABLE_COLUMNS, DDL);
+  requireRestoredDb(path);
+  mkdirSync(dirname(path), { recursive: true });
+  const db = new DatabaseSync(path);
+  db.exec('PRAGMA journal_mode = WAL');
+  db.exec('PRAGMA foreign_keys = ON');
+  db.exec(SCHEMA);
+  return db;
 }
 
 export function readPages(db: DatabaseSync): Page[] {
@@ -104,8 +91,7 @@ export function renamePage(db: DatabaseSync, id: string, name: string): void {
 
 export function deletePage(db: DatabaseSync, id: string): void {
   transaction(db, () => {
-    // Cleared outright rather than left to the cascade: the schema check compares
-    // columns and cannot see whether this file's foreign key survived.
+    // Cleared outright: nothing verifies that this file's foreign key, and so its cascade, exists.
     db.prepare('DELETE FROM page_slots WHERE page_id = ?').run(id);
     const { changes } = db.prepare('DELETE FROM pages WHERE id = ?').run(id);
     if (changes === 0) throw new Error(`no such page "${id}"`);
@@ -143,8 +129,7 @@ export function clearPageSlot(db: DatabaseSync, pageId: string, position: number
   db.prepare('DELETE FROM page_slots WHERE page_id = ? AND position = ?').run(pageId, position);
 }
 
-/** Onto an empty slot it moves; onto a filled one the two trade places, so a
- * drag never destroys what it lands on. */
+// Onto a filled slot the two trade places, so a drag never destroys what it lands on.
 export function movePageSlot(
   db: DatabaseSync,
   pageId: string,
@@ -171,8 +156,7 @@ export function movePageSlot(
   });
 }
 
-/** Refuses a database that already holds a Page: this is a one-off starting
- * point, and running it twice would double every Page. */
+// A one-off starting point: run twice it would double every Page, so it refuses once one exists.
 export function seedPages(db: DatabaseSync, pages: { name: string; entries: PageEntry[] }[]): void {
   transaction(db, () => {
     const { count } = db.prepare('SELECT COUNT(*) AS count FROM pages').get() as { count: number };

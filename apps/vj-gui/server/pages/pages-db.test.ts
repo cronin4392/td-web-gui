@@ -33,6 +33,21 @@ afterEach(() => {
 const names = () => readPages(db).map((page) => page.name);
 const slots = (id: string) => readPages(db).find((page) => page.id === id)?.slots;
 
+describe('openPagesDb', () => {
+  it('keeps every page when the file carries a column this code does not know', () => {
+    const id = createPage(db, 'Warmup');
+    setPageSlot(db, id, 0, { kind: 'scene', name: 'Tunnel' });
+    db.exec('ALTER TABLE page_slots ADD COLUMN note TEXT');
+    db.close();
+
+    db = openPagesDb(join(dir, 'pages.db'));
+
+    expect(readPages(db)).toEqual([
+      { id, name: 'Warmup', slots: [{ position: 0, kind: 'scene', name: 'Tunnel' }] },
+    ]);
+  });
+});
+
 describe('pages', () => {
   it('appends a created page after the ones already there', () => {
     createPage(db, 'Warmup');

@@ -20,6 +20,10 @@ describe('pageRows', () => {
     expect(pageRows(pageWith(8))).toBe(3);
     expect(pageRows(pageWith(2, 30))).toBe(5);
   });
+
+  it('stops at the last row a page can have', () => {
+    expect(pageRows(pageWith(511))).toBe(64);
+  });
 });
 
 describe('isPages', () => {
@@ -35,6 +39,12 @@ describe('isPages', () => {
   it('rejects a slot of an unknown kind', () => {
     expect(
       isPages([{ id: 'p', name: 'Page', slots: [{ position: 0, kind: 'scheme', name: 'Blur' }] }]),
+    ).toBe(false);
+  });
+
+  it('rejects a slot past the last row a page can have', () => {
+    expect(
+      isPages([{ id: 'p', name: 'Page', slots: [{ position: 512, kind: 'scene', name: 'Blur' }] }]),
     ).toBe(false);
   });
 

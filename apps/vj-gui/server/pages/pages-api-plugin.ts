@@ -24,7 +24,7 @@ const ROUTE = '/api/pages';
 
 function position(body: Record<string, unknown>, key: string): number {
   const value = body[key];
-  if (!isSlotPosition(value)) throw new Error(`expected ${key} to be a slot position`);
+  if (!isSlotPosition(value)) throw new Error(`expected ${key} to be a page slot position`);
   return value;
 }
 
