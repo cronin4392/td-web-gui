@@ -23,7 +23,6 @@ import { fetchEffectCatalog } from '@/catalog/effects-api';
 import { fetchCatalog } from '@/catalog/scenes-api';
 import { usePlayback } from '@/playback/PlaybackProvider';
 import { createContextMenu, type MenuItems } from '@/ui/ContextMenu';
-import { DiamondIcon } from '@/ui/DiamondIcon';
 import { adjustReorderTarget, hasDragMime, moveItem } from '@/ui/dnd';
 import { PanelHeader, PanelHeaderButton } from '@/ui/PanelHeader';
 import { RadioButton } from '@/ui/RadioButton';
@@ -38,6 +37,7 @@ import {
   setPageOrder,
   setPageSlot,
 } from './pages-api';
+import { ENTRY_MIME, draggedEntry } from './dnd';
 import { usePickerClipboard } from './PickerClipboard';
 import toolbarStyles from '@/catalog/PickerToolbar.module.css';
 import sceneStyles from '@/catalog/SceneSelector.module.css';
@@ -45,6 +45,10 @@ import styles from './PagePicker.module.css';
 
 const PAGE_MIME = 'application/x-td-page';
 const SLOT_MIME = 'application/x-td-page-slot';
+
+function carriesPlacement(dataTransfer: DataTransfer): boolean {
+  return hasDragMime(dataTransfer, SLOT_MIME) || hasDragMime(dataTransfer, ENTRY_MIME);
+}
 
 const PAGE_HOVER_MS = 1000;
 
@@ -233,7 +237,15 @@ export function PagePicker(props: {
 
   function dropOnSlot(event: DragEvent, pageId: string, position: number): void {
     const data = event.dataTransfer;
-    if (!data || !hasDragMime(data, SLOT_MIME)) return;
+    if (!data) return;
+    if (hasDragMime(data, ENTRY_MIME)) {
+      event.preventDefault();
+      endSlotDrag();
+      const entry = draggedEntry(data);
+      if (entry) void picker.edit(() => setPageSlot(pageId, position, entry));
+      return;
+    }
+    if (!hasDragMime(data, SLOT_MIME)) return;
     event.preventDefault();
     const from = dragSlot();
     endSlotDrag();
@@ -247,9 +259,7 @@ export function PagePicker(props: {
       slot().kind === 'scene' ? sceneByName().get(slot().name)?.thumbnail : undefined;
     const mark = (): JSX.Element => (
       <Show when={slot().kind === 'effect'}>
-        <span class={styles.diamond}>
-          <DiamondIcon />
-        </span>
+        <span class={styles.effectMark}>E</span>
       </Show>
     );
     return (
@@ -286,9 +296,9 @@ export function PagePicker(props: {
       class={[sceneStyles.selector, props.class].filter(Boolean).join(' ')}
       hidden={props.hidden}
       // No pointer moves reach the page mid-drag, so one arriving means the drag is over —
-      // the only signal left when switching Page unmounted the cell `dragend` fires on.
+      // the only signal left when `dragend` fired on an unmounted cell, or in the Effect picker.
       onPointerMove={() => {
-        if (dragSlot()) endSlotDrag();
+        if (dragSlot() || dropSlot() !== null || hoverPage()) endSlotDrag();
       }}
     >
       <PanelHeader title="Pages" heading={props.heading}>
@@ -324,8 +334,7 @@ export function PagePicker(props: {
                       setDragSlot({ page: current().id, position });
                     }}
                     onDragOver={(event) => {
-                      if (!event.dataTransfer || !hasDragMime(event.dataTransfer, SLOT_MIME))
-                        return;
+                      if (!event.dataTransfer || !carriesPlacement(event.dataTransfer)) return;
                       event.preventDefault();
                       setDropSlot(position);
                     }}
@@ -371,7 +380,7 @@ export function PagePicker(props: {
                 onDragOver={(event) => {
                   const data = event.dataTransfer;
                   if (!data) return;
-                  if (hasDragMime(data, SLOT_MIME)) {
+                  if (carriesPlacement(data)) {
                     // Accepted so the cursor doesn't read as refused while the hold counts down.
                     event.preventDefault();
                     holdOverPage(id);

@@ -15,13 +15,15 @@
     border: 1px dashed var(--color-text-faint);
   }
 
-  .diamond {
-    --icon-box: 28px;
+  .effectMark {
     position: absolute;
     inset: 0;
     display: grid;
     place-items: center;
-    color: var(--color-action);
+    font-size: 2.5rem;
+    font-weight: var(--font-weight-bold);
+    line-height: 1;
+    color: var(--color-inactive);
     pointer-events: none;
   }
 

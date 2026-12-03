@@ -108,12 +108,13 @@ describe('PagePicker', () => {
     expect(loadTox).toHaveBeenCalledWith('C:/Scenes/Tunnel/Tunnel.tox');
   });
 
-  it('draws an effect with a diamond in place of a thumbnail, and loads it', async () => {
+  it('draws an effect with an E in place of a thumbnail, and loads it', async () => {
     const el = await mount([PAGE]);
     const tile = tileNamed(el, 'Blur') as HTMLButtonElement;
 
-    expect(tile.querySelector('svg')).not.toBeNull();
-    expect(tileNamed(el, 'Tunnel').querySelector('svg')).toBeNull();
+    expect(tile.firstElementChild?.textContent).toBe('E');
+    expect(tile.style.backgroundImage).toBe('');
+    expect(tileNamed(el, 'Tunnel').children).toHaveLength(1);
     tile.click();
 
     expect(loadTox).toHaveBeenCalledWith('C:/Effects/3 Effect/Blur/Blur.tox');
