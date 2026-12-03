@@ -53,6 +53,19 @@ export async function readValidBody<T>(
   return body;
 }
 
+export function fields(body: unknown): Record<string, unknown> {
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+    throw new Error('expected a JSON object');
+  }
+  return body as Record<string, unknown>;
+}
+
+export function text(body: Record<string, unknown>, key: string): string {
+  const value = body[key];
+  if (typeof value !== 'string' || value === '') throw new Error(`expected ${key} to be a name`);
+  return value;
+}
+
 const SYNC_PATH = '/sync';
 
 /**
@@ -90,14 +103,14 @@ function flagAction(set: (db: DatabaseSync, name: string, value: boolean) => voi
  * through to the next middleware. */
 export function catalogApiHandler(config: {
   read: (db: DatabaseSync) => unknown;
-  sync: (db: DatabaseSync) => void;
-  flags: Record<string, (db: DatabaseSync, name: string, value: boolean) => void>;
+  sync?: (db: DatabaseSync) => void;
+  flags?: Record<string, (db: DatabaseSync, name: string, value: boolean) => void>;
   actions?: Record<string, CatalogAction>;
 }): (getDb: () => DatabaseSync) => Connect.NextHandleFunction {
   // One Map, so two routes can never share a key and resolve by check order, and
   // so a route named after an Object.prototype member can't resolve at all.
   const routes = new Map<string, CatalogAction>([
-    ...Object.entries(config.flags).map(([name, set]): [string, CatalogAction] => [
+    ...Object.entries(config.flags ?? {}).map(([name, set]): [string, CatalogAction] => [
       name,
       flagAction(set),
     ]),
@@ -126,7 +139,7 @@ export function catalogApiHandler(config: {
 
     const path = routePath(req);
 
-    if (req.method === 'POST' && path === SYNC_PATH) {
+    if (config.sync && req.method === 'POST' && path === SYNC_PATH) {
       respondAfterWrite(config.sync);
       return;
     }
