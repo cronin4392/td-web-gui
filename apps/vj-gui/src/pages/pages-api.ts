@@ -1,10 +1,14 @@
-import { fetchJsonOr } from '@/platform/fetch-json';
+import { fetchJson, fetchJsonOr } from '@/platform/fetch-json';
 import { isPages, type Page, type PageEntry } from '@domain/pages/pages';
 
 const ENDPOINT = '/api/pages';
 
 export async function fetchPages(): Promise<Page[]> {
   return fetchJsonOr(ENDPOINT, isPages, () => [], 'failed to load the pages');
+}
+
+export function requirePages(): Promise<Page[]> {
+  return fetchJson(ENDPOINT, isPages);
 }
 
 async function mutate(path: string, body: unknown, verb: string): Promise<Page[]> {

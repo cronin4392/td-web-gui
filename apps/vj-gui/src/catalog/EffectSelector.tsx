@@ -6,6 +6,7 @@ import {
   syncEffectCatalog,
 } from './effects-api';
 import type { Effect, EffectCatalog } from '@domain/catalog/effect';
+import { useCatalogRevision } from './CatalogRevision';
 import { createCatalogPicker } from './createCatalogPicker';
 import { usePlayback } from '@/playback/PlaybackProvider';
 import { createUsageSort } from '@/usage/createUsageSort';
@@ -24,6 +25,7 @@ export function EffectSelector(): JSX.Element {
     sync: syncEffectCatalog,
     initialValue: [],
     load: loadTox,
+    onChange: useCatalogRevision().bump,
   });
   const menu = createContextMenu();
   const usage = createUsageSort('effect');

@@ -18,9 +18,10 @@ import {
   type PageEntry,
   type PageSlot,
 } from '@domain/pages/pages';
+import { useCatalogRevision } from '@/catalog/CatalogRevision';
 import { createCatalogPicker } from '@/catalog/createCatalogPicker';
-import { fetchEffectCatalog } from '@/catalog/effects-api';
-import { fetchCatalog } from '@/catalog/scenes-api';
+import { fetchEffectCatalog, requireEffectCatalog } from '@/catalog/effects-api';
+import { fetchCatalog, requireCatalog } from '@/catalog/scenes-api';
 import { usePlayback } from '@/playback/PlaybackProvider';
 import { createContextMenu, type MenuItems } from '@/ui/ContextMenu';
 import { adjustReorderTarget, hasDragMime, moveItem } from '@/ui/dnd';
@@ -34,6 +35,7 @@ import {
   fetchPages,
   movePageSlot,
   renamePage,
+  requirePages,
   setPageOrder,
   setPageSlot,
 } from './pages-api';
@@ -71,32 +73,30 @@ export function PagePicker(props: {
   const clipboard = usePickerClipboard();
   const menu = createContextMenu();
 
-  const [scenes, { refetch: refetchScenes }] = createResource(fetchCatalog, {
+  const [scenes, { mutate: setScenes }] = createResource(fetchCatalog, {
     initialValue: emptyCatalog(),
   });
-  const [effects, { refetch: refetchEffects }] = createResource(fetchEffectCatalog, {
+  const [effects, { mutate: setEffects }] = createResource(fetchEffectCatalog, {
     initialValue: [],
   });
   const picker = createCatalogPicker<Page[]>({
     fetch: fetchPages,
+    // All three reject on failure, so a failed refresh leaves what is on screen and reports why.
     sync: async () => {
-      await Promise.all([refetchScenes(), refetchEffects()]);
-      return fetchPages();
+      const [nextScenes, nextEffects, nextPages] = await Promise.all([
+        requireCatalog(),
+        requireEffectCatalog(),
+        requirePages(),
+      ]);
+      setScenes(() => nextScenes);
+      setEffects(() => nextEffects);
+      return nextPages;
     },
     initialValue: [],
     load: loadTox,
   });
 
-  // The Scene picker it swaps with can Sync or hide while this one is out of sight.
-  createEffect(
-    on(
-      () => props.hidden,
-      (hidden) => {
-        if (!hidden) void picker.refresh();
-      },
-      { defer: true },
-    ),
-  );
+  createEffect(on(useCatalogRevision().revision, () => void picker.refresh(), { defer: true }));
 
   const sceneByName = createMemo(
     () => new Map(scenes().scenes.map((scene) => [scene.name, scene])),
@@ -126,7 +126,7 @@ export function PagePicker(props: {
   }
   const page = createMemo(() => pages().find((p) => p.id === pickedId()) ?? pages()[0]);
 
-  const cells = createMemo((): (PageSlot | undefined)[] => {
+  const pageSlots = createMemo((): (PageSlot | undefined)[] => {
     const current = page();
     if (!current) return [];
     const byPosition = new Map(current.slots.map((slot) => [slot.position, slot]));
@@ -166,8 +166,7 @@ export function PagePicker(props: {
     stopPageHover();
   }
 
-  // Enter submits the form and Escape blurs it, so both handlers fire for one
-  // edit; whichever lands first closes the input and the other returns here.
+  // Enter submits and Escape blurs, so both handlers fire for one edit; the second returns here.
   function commitCreate(value: string): void {
     if (!adding()) return;
     setAdding(false);
@@ -196,7 +195,7 @@ export function PagePicker(props: {
       { label: 'Rename', onSelect: () => setRenaming(id) },
       {
         // Nothing confirms this, so the label carries the cost instead.
-        label: held === 0 ? 'Delete' : `Delete (${held} slot${held === 1 ? '' : 's'})`,
+        label: held === 0 ? 'Delete' : `Delete (${held} page slot${held === 1 ? '' : 's'})`,
         danger: true,
         onSelect: () => void picker.edit(() => deletePage(id)),
       },
@@ -295,8 +294,7 @@ export function PagePicker(props: {
     <section
       class={[sceneStyles.selector, props.class].filter(Boolean).join(' ')}
       hidden={props.hidden}
-      // No pointer moves reach the page mid-drag, so one arriving means the drag is over —
-      // the only signal left when `dragend` fired on an unmounted cell, or in the Effect picker.
+      // A pointer move means the drag is over: `dragend` can fire on an unmounted slot or in the Effect picker.
       onPointerMove={() => {
         if (dragSlot() || dropSlot() !== null || hoverPage()) endSlotDrag();
       }}
@@ -318,10 +316,10 @@ export function PagePicker(props: {
         <Show when={page()} fallback={<p class={sceneStyles.empty}>No pages yet.</p>}>
           {(current) => (
             <div class={sceneStyles.grid} data-live={selectedLevel() > 0}>
-              <Index each={cells()}>
+              <Index each={pageSlots()}>
                 {(slot, position) => (
                   <div
-                    class={`${sceneStyles.cell} ${styles.cell}`}
+                    class={`${sceneStyles.cell} ${styles.pageSlot}`}
                     data-dragging={
                       dragSlot()?.page === current().id && dragSlot()?.position === position
                     }
@@ -370,8 +368,7 @@ export function PagePicker(props: {
               <div
                 class={sceneStyles.tagSlot}
                 data-dragging={dragPage() === id}
-                // A draggable ancestor stops Chrome placing a caret in a child
-                // input, so the slot gives up dragging while it is being renamed.
+                // A draggable ancestor stops Chrome placing a caret in the rename input.
                 draggable={renaming() !== id}
                 onDragStart={(event) => {
                   event.dataTransfer?.setData(PAGE_MIME, id);

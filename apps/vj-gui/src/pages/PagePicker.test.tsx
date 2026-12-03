@@ -1,63 +1,83 @@
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Effect } from '@domain/catalog/effect';
 import type { Page } from '@domain/pages/pages';
+import { CatalogRevisionProvider, useCatalogRevision } from '@/catalog/CatalogRevision';
 import { PagePicker } from './PagePicker';
 import { PickerClipboardProvider } from './PickerClipboard';
 
-const loadTox = vi.fn().mockResolvedValue(undefined);
-let pages: Page[] = [];
+const TUNNEL = {
+  name: 'Tunnel',
+  tags: [],
+  rank: null,
+  dark: false,
+  hidden: true,
+  path: 'C:/Scenes/Tunnel/Tunnel.tox',
+  thumbnail: '/scenes/Tunnel/thumbnail.jpg',
+};
+const BLUR: Effect = {
+  name: 'Blur',
+  hidden: false,
+  favorite: false,
+  path: 'C:/Effects/3 Effect/Blur/Blur.tox',
+};
+
+const api = vi.hoisted(() => ({
+  loadTox: vi.fn(),
+  pages: vi.fn(),
+  scenes: vi.fn(),
+  effects: vi.fn(),
+}));
+const { loadTox } = api;
 
 vi.mock('@/playback/PlaybackProvider', () => ({
-  usePlayback: () => ({ loadTox, selectedLevel: () => 0 }),
+  usePlayback: () => ({ loadTox: api.loadTox, selectedLevel: () => 0 }),
 }));
 
-vi.mock('./pages-api', () => ({ fetchPages: () => Promise.resolve(pages) }));
+vi.mock('./pages-api', () => ({ fetchPages: api.pages, requirePages: api.pages }));
 
 vi.mock('@/catalog/scenes-api', () => ({
-  fetchCatalog: () =>
-    Promise.resolve({
-      scenes: [
-        {
-          name: 'Tunnel',
-          tags: [],
-          rank: null,
-          dark: false,
-          hidden: true,
-          path: 'C:/Scenes/Tunnel/Tunnel.tox',
-          thumbnail: '/scenes/Tunnel/thumbnail.jpg',
-        },
-      ],
-      tags: [],
-    }),
+  fetchCatalog: api.scenes,
+  requireCatalog: api.scenes,
 }));
 
 vi.mock('@/catalog/effects-api', () => ({
-  fetchEffectCatalog: () =>
-    Promise.resolve([
-      { name: 'Blur', hidden: false, favorite: false, path: 'C:/Effects/3 Effect/Blur/Blur.tox' },
-    ]),
+  fetchEffectCatalog: api.effects,
+  requireEffectCatalog: api.effects,
 }));
 
 let dispose: (() => void) | undefined;
 let host: HTMLDivElement | undefined;
+let bumpCatalogs: (() => void) | undefined;
 
 afterEach(() => {
   dispose?.();
   host?.remove();
-  dispose = host = undefined;
-  loadTox.mockClear();
+  dispose = host = bumpCatalogs = undefined;
+  vi.resetAllMocks();
   localStorage.clear();
 });
 
+function CaptureBump(): null {
+  bumpCatalogs = useCatalogRevision().bump;
+  return null;
+}
+
 async function mount(initial: Page[]): Promise<HTMLDivElement> {
-  pages = initial;
+  api.loadTox.mockResolvedValue(undefined);
+  api.pages.mockResolvedValue(initial);
+  api.scenes.mockResolvedValue({ scenes: [TUNNEL], tags: [] });
+  api.effects.mockResolvedValue([BLUR]);
   const el = (host = document.createElement('div'));
   document.body.append(el);
   dispose = render(
     () => (
-      <PickerClipboardProvider>
-        <PagePicker />
-      </PickerClipboardProvider>
+      <CatalogRevisionProvider>
+        <PickerClipboardProvider>
+          <CaptureBump />
+          <PagePicker />
+        </PickerClipboardProvider>
+      </CatalogRevisionProvider>
     ),
     el,
   );
@@ -129,6 +149,29 @@ describe('PagePicker', () => {
     tile.click();
 
     expect(loadTox).not.toHaveBeenCalled();
+  });
+
+  it('resolves a slot once another picker has synced its effect in', async () => {
+    const el = await mount([
+      { id: 'p1', name: 'Warmup', slots: [{ position: 0, kind: 'effect', name: 'Feedback' }] },
+    ]);
+    expect(tileNamed(el, 'Feedback').tagName).toBe('DIV');
+
+    api.effects.mockResolvedValue([BLUR, { ...BLUR, name: 'Feedback', path: 'C:/Feedback.tox' }]);
+    bumpCatalogs!();
+
+    await vi.waitFor(() => expect(tileNamed(el, 'Feedback').tagName).toBe('BUTTON'));
+  });
+
+  it('keeps what it shows and says why when a refresh fails', async () => {
+    const el = await mount([PAGE]);
+    api.pages.mockRejectedValue(new Error('GET /api/pages -> 500'));
+
+    el.querySelector<HTMLButtonElement>('button[aria-label="Refresh"]')!.click();
+
+    await vi.waitFor(() => expect(el.textContent).toContain('Refresh failed'));
+    expect(tileNamed(el, 'Tunnel').tagName).toBe('BUTTON');
+    expect(el.textContent).not.toContain('No pages yet.');
   });
 
   it('shows the picked page', async () => {

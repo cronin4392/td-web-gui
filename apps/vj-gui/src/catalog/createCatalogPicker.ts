@@ -31,6 +31,7 @@ export function createCatalogPicker<T>(config: {
   sync: () => Promise<T>;
   initialValue: T;
   load: (path: string) => Promise<void>;
+  onChange?: () => void;
 }): CatalogPicker<T> {
   const [catalog, { mutate }] = createResource(config.fetch, { initialValue: config.initialValue });
   const [error, setError] = createSignal<string | undefined>(undefined);
@@ -43,6 +44,7 @@ export function createCatalogPicker<T>(config: {
     try {
       const synced = await config.sync();
       mutate(() => synced);
+      config.onChange?.();
     } catch (err) {
       setError(`Refresh failed: ${reason(err)}`);
     } finally {
@@ -68,6 +70,7 @@ export function createCatalogPicker<T>(config: {
     try {
       const updated = await work();
       mutate(() => updated);
+      config.onChange?.();
     } catch (err) {
       setError(`Edit failed: ${reason(err)}`);
     }

@@ -11,6 +11,7 @@ import type { Wordbank } from '@domain/wordbank/wordbank';
 import type { TextState } from '@domain/textstate/textstate';
 import { EffectSelector } from './catalog/EffectSelector';
 import { LayerPreviews } from './playback/LayerPreviews';
+import { CatalogRevisionProvider } from './catalog/CatalogRevision';
 import { PickerSwitch } from './pages/PickerSwitch';
 import { PickerClipboardProvider } from './pages/PickerClipboard';
 import { TextPanel } from './textpanel/TextPanel';
@@ -50,19 +51,21 @@ export function App(props: AppProps): JSX.Element {
           <LiveModeProvider>
             <RigClipboardHandler />
             <UsageReporter />
-            <PickerClipboardProvider>
-              <main class={styles.app}>
-                <LayerPreviews class={styles.previews} />
-                <PickerSwitch class={styles.scenes} />
-                <TextPanel wordbank={store} textState={textState} />
-                <EffectSelector />
-                <div class={styles.stack}>
-                  <ColorsPanel class={styles.stretch} />
-                  <CameraFeed />
-                </div>
-                <StatusBar class={styles.status} />
-              </main>
-            </PickerClipboardProvider>
+            <CatalogRevisionProvider>
+              <PickerClipboardProvider>
+                <main class={styles.app}>
+                  <LayerPreviews class={styles.previews} />
+                  <PickerSwitch class={styles.scenes} />
+                  <TextPanel wordbank={store} textState={textState} />
+                  <EffectSelector />
+                  <div class={styles.stack}>
+                    <ColorsPanel class={styles.stretch} />
+                    <CameraFeed />
+                  </div>
+                  <StatusBar class={styles.status} />
+                </main>
+              </PickerClipboardProvider>
+            </CatalogRevisionProvider>
           </LiveModeProvider>
         </TextStateProvider>
       </PlaybackProvider>

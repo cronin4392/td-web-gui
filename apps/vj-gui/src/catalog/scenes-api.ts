@@ -1,4 +1,4 @@
-import { fetchJsonOr } from '@/platform/fetch-json';
+import { fetchJson, fetchJsonOr } from '@/platform/fetch-json';
 import { emptyCatalog, isCatalog, type Catalog } from '@domain/catalog/scene';
 
 const ENDPOINT = '/api/scenes';
@@ -8,6 +8,11 @@ const ENDPOINT = '/api/scenes';
  * GUI usable. */
 export async function fetchCatalog(): Promise<Catalog> {
   return fetchJsonOr(ENDPOINT, isCatalog, emptyCatalog, 'failed to load the scene catalog');
+}
+
+// For a re-read that already has a catalog on screen: a failure must not swap it for an empty one.
+export function requireCatalog(): Promise<Catalog> {
+  return fetchJson(ENDPOINT, isCatalog);
 }
 
 /**

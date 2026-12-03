@@ -10,6 +10,7 @@ import {
   syncCatalog,
 } from './scenes-api';
 import { emptyCatalog, type Catalog, type Scene } from '@domain/catalog/scene';
+import { useCatalogRevision } from './CatalogRevision';
 import { createCatalogPicker } from './createCatalogPicker';
 import { usePlayback } from '@/playback/PlaybackProvider';
 import { createUsageSort } from '@/usage/createUsageSort';
@@ -41,6 +42,7 @@ export function SceneSelector(props: {
     sync: syncCatalog,
     initialValue: emptyCatalog(),
     load: loadTox,
+    onChange: useCatalogRevision().bump,
   });
   const menu = createContextMenu();
   const usage = createUsageSort('scene');
