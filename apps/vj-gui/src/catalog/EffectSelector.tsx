@@ -6,21 +6,26 @@ import {
   syncEffectCatalog,
 } from './effects-api';
 import type { Effect, EffectCatalog } from '@domain/catalog/effect';
+import { useCatalogRevision } from './CatalogRevision';
 import { createCatalogPicker } from './createCatalogPicker';
 import { usePlayback } from '@/playback/PlaybackProvider';
 import { createUsageSort } from '@/usage/createUsageSort';
 import { PickerToolbar } from './PickerToolbar';
 import { PanelHeader } from '@/ui/PanelHeader';
 import { createContextMenu, type MenuItems } from '@/ui/ContextMenu';
+import { setDraggedEntry } from '@/pages/dnd';
+import { usePickerClipboard } from '@/pages/PickerClipboard';
 import styles from './EffectSelector.module.css';
 
 export function EffectSelector(): JSX.Element {
   const { loadTox } = usePlayback();
+  const pickerClipboard = usePickerClipboard();
   const picker = createCatalogPicker<EffectCatalog>({
     fetch: fetchEffectCatalog,
     sync: syncEffectCatalog,
     initialValue: [],
     load: loadTox,
+    onChange: useCatalogRevision().bump,
   });
   const menu = createContextMenu();
   const usage = createUsageSort('effect');
@@ -49,6 +54,11 @@ export function EffectSelector(): JSX.Element {
   function effectMenu(effect: Effect): MenuItems {
     return [
       {
+        label: 'Copy',
+        onSelect: () => pickerClipboard.copy({ kind: 'effect', name: effect.name }),
+      },
+      'separator',
+      {
         label: 'Favorite',
         checked: effect.favorite,
         onSelect: () => void picker.edit(() => setEffectFavorite(effect.name, !effect.favorite)),
@@ -66,6 +76,12 @@ export function EffectSelector(): JSX.Element {
       <div
         class={styles.row}
         data-hidden={effect.hidden}
+        draggable={true}
+        onDragStart={(event) => {
+          if (event.dataTransfer) {
+            setDraggedEntry(event.dataTransfer, { kind: 'effect', name: effect.name });
+          }
+        }}
         onContextMenu={(event) => menu.open(event, effectMenu(effect))}
       >
         <button

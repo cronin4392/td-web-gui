@@ -6,6 +6,7 @@ import { vjGuiEffectsApiPlugin } from './server/catalog/effects-api-plugin';
 import { vjGuiWordbankApiPlugin } from './server/wordbank/wordbank-api-plugin';
 import { vjGuiTextStateApiPlugin } from './server/textstate/textstate-api-plugin';
 import { vjGuiScenesApiPlugin } from './server/catalog/scenes-api-plugin';
+import { vjGuiPagesApiPlugin } from './server/pages/pages-api-plugin';
 import { vjGuiThumbnailsPlugin } from './server/catalog/thumbnails-plugin';
 import { vjGuiUsageApiPlugin } from './server/usage/usage-api-plugin';
 import { vjGuiCameraApiPlugin } from './server/camera/camera-api-plugin';
@@ -19,6 +20,7 @@ export default defineConfig({
     vjGuiTextStateApiPlugin(),
     vjGuiScenesApiPlugin(),
     vjGuiEffectsApiPlugin(),
+    vjGuiPagesApiPlugin(),
     vjGuiThumbnailsPlugin(),
     vjGuiUsageApiPlugin(),
     vjGuiCameraApiPlugin(),

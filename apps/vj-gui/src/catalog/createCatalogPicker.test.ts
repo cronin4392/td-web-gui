@@ -58,6 +58,48 @@ describe('refresh', () => {
   });
 });
 
+describe('a sync overtaken by an edit', () => {
+  it('drops its result, which predates the edit', async () => {
+    let finishSync: (catalog: Catalog) => void = () => {};
+    const p = picker({ sync: () => new Promise((resolve) => (finishSync = resolve)) });
+
+    const refreshing = p.refresh();
+    await p.edit(() => Promise.resolve(['edited']));
+    finishSync(['stale']);
+    await refreshing;
+
+    expect(p.catalog()).toEqual(['edited']);
+  });
+});
+
+describe('reread', () => {
+  it('replaces the catalog with the synced one', async () => {
+    const p = picker();
+
+    await p.reread();
+
+    expect(p.catalog()).toEqual(['synced']);
+  });
+
+  it('leaves a standing error in place, whether it succeeds or fails', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const sync = vi
+      .fn<() => Promise<Catalog>>()
+      .mockResolvedValueOnce(['synced'])
+      .mockRejectedValueOnce(new Error('root is gone'));
+    const p = picker({ sync });
+    await p.edit(() => Promise.reject(new Error('db is locked')));
+
+    await p.reread();
+    expect(p.error()).toBe('Edit failed: db is locked');
+
+    await p.reread();
+    expect(p.error()).toBe('Edit failed: db is locked');
+    expect(p.catalog()).toEqual(['synced']);
+    warn.mockRestore();
+  });
+});
+
 describe('loadTox', () => {
   it('delegates to the load callback with the given path', async () => {
     const load = vi.fn().mockResolvedValue(undefined);

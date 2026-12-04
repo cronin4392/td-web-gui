@@ -10,6 +10,7 @@ import {
   syncCatalog,
 } from './scenes-api';
 import { emptyCatalog, type Catalog, type Scene } from '@domain/catalog/scene';
+import { useCatalogRevision } from './CatalogRevision';
 import { createCatalogPicker } from './createCatalogPicker';
 import { usePlayback } from '@/playback/PlaybackProvider';
 import { createUsageSort } from '@/usage/createUsageSort';
@@ -19,7 +20,8 @@ import { PanelHeader } from '@/ui/PanelHeader';
 import { RadioButton } from '@/ui/RadioButton';
 import { RadioGroup } from '@/ui/RadioGroup';
 import { createContextMenu, type MenuItems } from '@/ui/ContextMenu';
-import { adjustReorderTarget, hasDragMime, moveItem } from '@/ui/dnd';
+import { usePickerClipboard } from '@/pages/PickerClipboard';
+import { adjustReorderTarget, dropIndexForColumn, hasDragMime, moveItem } from '@/ui/dnd';
 import styles from './SceneSelector.module.css';
 
 /** Two drag surfaces over one rail, so a tag being reordered and a scene being
@@ -28,13 +30,19 @@ import styles from './SceneSelector.module.css';
 const TAG_MIME = 'application/x-td-tag';
 const SCENE_MIME = 'application/x-td-scene';
 
-export function SceneSelector(props: { class?: string }): JSX.Element {
+export function SceneSelector(props: {
+  class?: string;
+  hidden?: boolean;
+  heading?: JSX.Element;
+}): JSX.Element {
   const { loadTox, selectedLevel } = usePlayback();
+  const pickerClipboard = usePickerClipboard();
   const picker = createCatalogPicker<Catalog>({
     fetch: fetchCatalog,
     sync: syncCatalog,
     initialValue: emptyCatalog(),
     load: loadTox,
+    onChange: useCatalogRevision().bump,
   });
   const menu = createContextMenu();
   const usage = createUsageSort('scene');
@@ -103,6 +111,8 @@ export function SceneSelector(props: { class?: string }): JSX.Element {
       onSelect: () => void picker.edit(() => setSceneTag(scene.name, tag, false)),
     }));
     return [
+      { label: 'Copy', onSelect: () => pickerClipboard.copy({ kind: 'scene', name: scene.name }) },
+      'separator',
       {
         label: scene.hidden ? 'Show' : 'Hide',
         checked: scene.hidden,
@@ -145,14 +155,17 @@ export function SceneSelector(props: { class?: string }): JSX.Element {
     const from = all.indexOf(data.getData(TAG_MIME));
     const onto = all.indexOf(tag);
     if (from < 0 || onto < 0) return;
-    const to = adjustReorderTarget(from, onto);
+    const to = adjustReorderTarget(
+      from,
+      dropIndexForColumn(event, event.currentTarget as Element, onto),
+    );
     if (from === to) return;
     void picker.edit(() => setTagOrder(moveItem(all, from, to)));
   }
 
   return (
-    <section class={[styles.selector, props.class].filter(Boolean).join(' ')}>
-      <PanelHeader title="Scenes">
+    <section class={[styles.selector, props.class].filter(Boolean).join(' ')} hidden={props.hidden}>
+      <PanelHeader title="Scenes" heading={props.heading}>
         <input
           type="search"
           class={styles.search}

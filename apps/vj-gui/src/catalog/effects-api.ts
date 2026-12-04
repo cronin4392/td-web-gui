@@ -1,4 +1,4 @@
-import { fetchJsonOr } from '@/platform/fetch-json';
+import { fetchJson, fetchJsonOr } from '@/platform/fetch-json';
 import { isEffectCatalog, type EffectCatalog } from '@domain/catalog/effect';
 
 const ENDPOINT = '/api/effects';
@@ -8,6 +8,10 @@ const ENDPOINT = '/api/effects';
  * GUI usable. */
 export async function fetchEffectCatalog(): Promise<EffectCatalog> {
   return fetchJsonOr(ENDPOINT, isEffectCatalog, () => [], 'failed to load the effect catalog');
+}
+
+export function requireEffectCatalog(): Promise<EffectCatalog> {
+  return fetchJson(ENDPOINT, isEffectCatalog);
 }
 
 /** Rejects rather than falling back — a refresh is an explicit request, so the

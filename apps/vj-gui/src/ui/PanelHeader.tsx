@@ -1,14 +1,19 @@
-import { Show, type JSX } from 'solid-js';
+import { Show, children, type JSX } from 'solid-js';
 import styles from './PanelHeader.module.css';
 
 export function PanelHeader(props: {
   title: string;
+  heading?: JSX.Element;
   class?: string;
   children?: JSX.Element;
 }): JSX.Element {
+  const heading = children(() => props.heading);
   return (
     <header class={[styles.header, props.class].filter(Boolean).join(' ')}>
-      <h2 class={styles.title}>{props.title}</h2>
+      <Show when={heading()} fallback={<h2 class={styles.title}>{props.title}</h2>}>
+        <h2 class="u-sr-only">{props.title}</h2>
+        {heading()}
+      </Show>
       <Show when={props.children}>
         <div class={styles.actions}>{props.children}</div>
       </Show>

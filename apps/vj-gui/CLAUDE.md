@@ -125,6 +125,11 @@ thing. They read SQLite through `node:sqlite`.
 - The scripts themselves live in `scripts/`, and their suites run with this app's
   — `pnpm test` here covers them. They are plain `node` CLIs, so each test file
   opts out of the jsdom default with a `@vitest-environment node` docblock.
+- `data/pages.db` holds the Pages and is authored end to end — no Scan feeds it,
+  so its Snapshot is the only copy. A Page slot names its Scene or Effect by kind
+  and name with no key into either catalog, which is what lets it outlive a Sync.
+  `pnpm db:seed-pages` builds a first set from the Tags, one Page per Tag, and
+  refuses once any Page exists.
 - Content roots come from `.env` (`VJ_SCENES_ROOT`, `VJ_EFFECTS_ROOT`); see
   `.env.example`. Those paths never reach the browser.
 - Vite's watcher deliberately ignores `data/**` — SQLite's `-wal`/`-shm` writes

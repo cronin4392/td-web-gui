@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { adjustReorderTarget, dropIndexForRow, hasDragMime, moveItem } from './dnd';
+import {
+  adjustReorderTarget,
+  dropIndexForColumn,
+  dropIndexForRow,
+  hasDragMime,
+  moveItem,
+} from './dnd';
 
 const A_MIME = 'application/x-td-a';
 const B_MIME = 'application/x-td-b';
@@ -58,6 +64,22 @@ describe('dropIndexForRow', () => {
   it('treats the exact midpoint as below (insert after)', () => {
     const event = { clientY: 10 } as DragEvent;
     expect(dropIndexForRow(event, row(0, 20), 3)).toBe(4);
+  });
+});
+
+describe('dropIndexForColumn', () => {
+  function item(left: number, width: number): Element {
+    return {
+      getBoundingClientRect: () => ({ left, width }) as DOMRect,
+    } as unknown as Element;
+  }
+
+  it('inserts before the item when the pointer is left of the midpoint', () => {
+    expect(dropIndexForColumn({ clientX: 9 } as DragEvent, item(0, 20), 3)).toBe(3);
+  });
+
+  it('inserts after the item from the midpoint rightwards', () => {
+    expect(dropIndexForColumn({ clientX: 10 } as DragEvent, item(0, 20), 3)).toBe(4);
   });
 });
 

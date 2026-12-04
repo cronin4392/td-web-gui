@@ -13,22 +13,15 @@ import {
   setTagOrder,
   syncScenes,
 } from './scenes-db';
-import { catalogApiHandler, sqliteApiPlugin, type CatalogAction } from '../platform/api-plugin';
+import {
+  catalogApiHandler,
+  fields,
+  sqliteApiPlugin,
+  text,
+  type CatalogAction,
+} from '../platform/api-plugin';
 
 const ROUTE = '/api/scenes';
-
-function fields(body: unknown): Record<string, unknown> {
-  if (typeof body !== 'object' || body === null || Array.isArray(body)) {
-    throw new Error('expected a JSON object');
-  }
-  return body as Record<string, unknown>;
-}
-
-function text(body: Record<string, unknown>, key: string): string {
-  const value = body[key];
-  if (typeof value !== 'string' || value === '') throw new Error(`expected ${key} to be a name`);
-  return value;
-}
 
 /** Validates shape only. Whether the name is blank once trimmed, already taken,
  * or absent from the catalog is the database's call, and a 500 — the body was
