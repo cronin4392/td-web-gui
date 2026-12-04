@@ -1,5 +1,5 @@
 import type { Plugin } from 'vite';
-import { isPageEntry, isSlotPosition } from '../../domain/pages/pages';
+import { isPageEntry, isPageSlotPosition } from '../../domain/pages/pages';
 import {
   catalogApiHandler,
   fields,
@@ -24,7 +24,7 @@ const ROUTE = '/api/pages';
 
 function position(body: Record<string, unknown>, key: string): number {
   const value = body[key];
-  if (!isSlotPosition(value)) throw new Error(`expected ${key} to be a page slot position`);
+  if (!isPageSlotPosition(value)) throw new Error(`expected ${key} to be a page slot position`);
   return value;
 }
 

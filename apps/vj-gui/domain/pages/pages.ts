@@ -3,6 +3,7 @@ import { TOX_KINDS, type ToxKind } from '../usage/usage';
 export const PAGE_COLUMNS = 8;
 // The picker renders every position up to the last filled one, so a position needs a ceiling.
 export const MAX_PAGE_ROWS = 64;
+export const MAX_PAGE_SLOTS = MAX_PAGE_ROWS * PAGE_COLUMNS;
 
 export interface PageEntry {
   kind: ToxKind;
@@ -25,12 +26,12 @@ export function isPageEntry(x: unknown): x is PageEntry {
   return TOX_KINDS.includes(e.kind as ToxKind) && typeof e.name === 'string' && e.name !== '';
 }
 
-export function isSlotPosition(x: unknown): x is number {
-  return Number.isInteger(x) && (x as number) >= 0 && (x as number) < MAX_PAGE_ROWS * PAGE_COLUMNS;
+export function isPageSlotPosition(x: unknown): x is number {
+  return Number.isInteger(x) && (x as number) >= 0 && (x as number) < MAX_PAGE_SLOTS;
 }
 
-function isPageSlot(x: unknown): x is PageSlot {
-  return isPageEntry(x) && isSlotPosition((x as unknown as Record<string, unknown>).position);
+export function isPageSlot(x: unknown): x is PageSlot {
+  return isPageEntry(x) && isPageSlotPosition((x as unknown as Record<string, unknown>).position);
 }
 
 function isPage(x: unknown): x is Page {

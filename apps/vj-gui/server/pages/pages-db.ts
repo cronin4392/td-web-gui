@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import type { Page, PageEntry, PageSlot } from '../../domain/pages/pages';
+import { MAX_PAGE_SLOTS, isPageSlot, type Page, type PageEntry } from '../../domain/pages/pages';
 import { catalogDbPath, requireRestoredDb, transaction } from '../platform/catalog-db';
 
 const SCHEMA = `
@@ -44,7 +44,11 @@ export function readPages(db: DatabaseSync): Page[] {
   const slots = db.prepare(
     'SELECT position, kind, name FROM page_slots WHERE page_id = ? ORDER BY position',
   );
-  return pages.map((page) => ({ ...page, slots: slots.all(page.id) as unknown as PageSlot[] }));
+  // One bad row would otherwise fail the browser's validation of every Page.
+  return pages.map((page) => ({
+    ...page,
+    slots: (slots.all(page.id) as unknown[]).filter(isPageSlot),
+  }));
 }
 
 function pageName(name: string): string {
@@ -157,6 +161,7 @@ export function movePageSlot(
 }
 
 // A one-off starting point: run twice it would double every Page, so it refuses once one exists.
+// Entries past what one Page can hold carry on in a numbered Page after it.
 export function seedPages(db: DatabaseSync, pages: { name: string; entries: PageEntry[] }[]): void {
   transaction(db, () => {
     const { count } = db.prepare('SELECT COUNT(*) AS count FROM pages').get() as { count: number };
@@ -166,8 +171,13 @@ export function seedPages(db: DatabaseSync, pages: { name: string; entries: Page
       'INSERT INTO page_slots (page_id, position, kind, name) VALUES (?, ?, ?, ?)',
     );
     for (const page of pages) {
-      const id = insertPage(db, pageName(page.name));
-      for (const [position, entry] of page.entries.entries()) {
+      const name = pageName(page.name);
+      let id = insertPage(db, name);
+      for (const [index, entry] of page.entries.entries()) {
+        const position = index % MAX_PAGE_SLOTS;
+        if (index > 0 && position === 0) {
+          id = insertPage(db, `${name} ${index / MAX_PAGE_SLOTS + 1}`);
+        }
         insertSlot.run(id, position, entry.kind, entry.name);
       }
     }

@@ -48,6 +48,20 @@ describe('openPagesDb', () => {
   });
 });
 
+describe('readPages', () => {
+  it('leaves out a row no page slot could be, and keeps the rest', () => {
+    const id = createPage(db, 'Warmup');
+    setPageSlot(db, id, 0, { kind: 'scene', name: 'Tunnel' });
+    const insert = db.prepare(
+      'INSERT INTO page_slots (page_id, position, kind, name) VALUES (?, ?, ?, ?)',
+    );
+    insert.run(id, 9999, 'scene', 'Stars');
+    insert.run(id, 1, 'layer', 'Stars');
+
+    expect(slots(id)).toEqual([{ position: 0, kind: 'scene', name: 'Tunnel' }]);
+  });
+});
+
 describe('pages', () => {
   it('appends a created page after the ones already there', () => {
     createPage(db, 'Warmup');
@@ -239,6 +253,21 @@ describe('seedPages', () => {
       },
       { name: 'overlay', held: [] },
     ]);
+  });
+
+  it('carries entries past what one page holds into a numbered page after it', () => {
+    seedPages(db, [
+      {
+        name: 'background',
+        entries: Array.from({ length: 513 }, (_, i) => ({ kind: 'scene', name: `S${i}` })),
+      },
+    ]);
+
+    expect(readPages(db).map(({ name, slots: held }) => [name, held.length])).toEqual([
+      ['background', 512],
+      ['background 2', 1],
+    ]);
+    expect(readPages(db)[1]!.slots).toEqual([{ position: 0, kind: 'scene', name: 'S512' }]);
   });
 
   it('refuses a database that already holds a page, and adds nothing', () => {
