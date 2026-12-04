@@ -85,6 +85,10 @@ export function layerNumber(layer: LayerId): number {
   return layerIds.indexOf(layer) + 1;
 }
 
+export function zLayerNumber(layer: ZLayerId): number {
+  return zLayerIds.indexOf(layer) + 1;
+}
+
 /** The loader a freshly-opened page targets. A layer is always selected — every
  * `selectedLayer` in the app is a `LayerId`, never `undefined`. */
 export const defaultLayer: LayerId = 'A';

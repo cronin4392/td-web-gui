@@ -7,7 +7,7 @@ import { sceneThumbnailUrlFrom } from '@domain/catalog/thumbnail';
 import { toxName } from '@domain/catalog/tox';
 import { RadioButton } from '@/ui/RadioButton';
 import { RadioGroup } from '@/ui/RadioGroup';
-import { isZLayer, layerNumber, type LayerId } from './layers';
+import { isZLayer, layerNumber, zLayerNumber, type LayerId } from './layers';
 import {
   activeSceneFolder,
   COLOR_OPTIONS,
@@ -179,6 +179,9 @@ function CompactLayerBody(props: {
         onClick={props.onSelect}
         aria-label={`Layer ${props.layer}`}
       >
+        <Show when={isZLayer(props.layer) && props.layer} keyed>
+          {(layer) => <span class={styles.zKey}>{zLayerNumber(layer)}</span>}
+        </Show>
         <span class={styles.zName} title={activeScene.value()}>
           {toxName(activeScene.value()) ?? '—'}
         </span>

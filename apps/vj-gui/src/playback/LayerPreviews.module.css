@@ -30,10 +30,15 @@
       border-color: var(--color-border-hover);
     }
 
-    /* The fill is already the action hue, so selection is carried by the frame, not a tint. */
+    /* The fill is already the action hue, so selection is carried by the frame and the key, not a tint. */
     &[data-active='true'] {
       border-color: var(--color-action);
       box-shadow: 0 0 0 1px var(--color-action);
+
+      .zKey {
+        background: var(--color-action);
+        color: var(--color-canvas);
+      }
     }
   }
 
@@ -43,11 +48,19 @@
     flex: 1;
     align-items: center;
     gap: var(--spacing-m);
-    min-height: var(--button-size);
-    padding-inline: var(--spacing-m);
+    padding-right: var(--spacing-m);
     text-align: left;
     color: var(--color-text);
     cursor: pointer;
+  }
+
+  .zKey {
+    display: grid;
+    flex-shrink: 0;
+    width: var(--button-size);
+    height: var(--button-size);
+    place-items: center;
+    font-weight: 500;
   }
 
   .zName {
