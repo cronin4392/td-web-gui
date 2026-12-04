@@ -8,19 +8,74 @@
     padding: var(--spacing-m);
   }
 
-  /* Fixed above the stack: the Z layers stay put while the eight below scroll.
-     `wrap-reverse` flips the rows without flipping either row's contents, so
-     Z5/Z6 sit above Z3/Z4 above Z1/Z2 — higher layers higher, as the stack below reads. */
-  .zGrid {
+  /* Fixed above the stack: the Z layers stay put while the eight below scroll. */
+  .zRows {
     display: flex;
     flex-shrink: 0;
-    flex-wrap: wrap-reverse;
+    flex-direction: column;
     gap: var(--spacing-s);
+  }
 
-    & > * {
-      flex: 0 0 calc((100% - var(--spacing-s)) / 2);
-      min-width: 0;
+  .zRow {
+    display: flex;
+    align-items: stretch;
+    border: 1px solid var(--color-border);
+    background: linear-gradient(
+      to right,
+      var(--color-action-dim) var(--level, 0%),
+      transparent var(--level, 0%)
+    );
+
+    &:hover {
+      border-color: var(--color-border-hover);
     }
+
+    /* The fill is already the action hue, so selection is carried by the frame and the key, not a tint. */
+    &[data-active='true'] {
+      border-color: var(--color-action);
+      box-shadow: 0 0 0 1px var(--color-action);
+
+      .zKey {
+        background: var(--color-action);
+        color: var(--color-canvas);
+      }
+    }
+  }
+
+  .zSelect {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    align-items: center;
+    gap: var(--spacing-m);
+    padding-right: var(--spacing-m);
+    text-align: left;
+    color: var(--color-text);
+    cursor: pointer;
+  }
+
+  .zKey {
+    display: grid;
+    flex-shrink: 0;
+    width: var(--button-size);
+    height: var(--button-size);
+    place-items: center;
+    font-weight: 500;
+  }
+
+  .zName {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    font-size: var(--text-s);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .zDots {
+    display: flex;
+    flex-shrink: 0;
+    gap: var(--spacing-s);
   }
 
   .grid {
@@ -52,12 +107,6 @@
         color: var(--color-canvas);
       }
     }
-  }
-
-  /* Half the column's width, so the gap the full-width previews can afford between
-     frame and level bar is most of what a Z layer preview has to spend. */
-  .compact {
-    gap: var(--spacing-s);
   }
 
   .frame {
@@ -219,17 +268,11 @@
     }
   }
 
-  /* Where a full preview keeps its stream toggle: a Z layer preview has no stream, and the
-     other corners are spoken for by the stats and the scene name. */
   .clearIcon {
-    position: absolute;
-    top: 0;
-    right: 0;
     display: grid;
-    width: 1.75rem;
-    height: 1.75rem;
+    flex-shrink: 0;
+    width: var(--button-size);
     place-items: center;
-    background: var(--color-overlay);
     font-size: var(--text-l);
     line-height: 1;
     color: var(--color-attention);

@@ -7,7 +7,7 @@ import { sceneThumbnailUrlFrom } from '@domain/catalog/thumbnail';
 import { toxName } from '@domain/catalog/tox';
 import { RadioButton } from '@/ui/RadioButton';
 import { RadioGroup } from '@/ui/RadioGroup';
-import { isZLayer, layerNumber, type LayerId } from './layers';
+import { isZLayer, layerNumber, zLayerNumber, type LayerId } from './layers';
 import {
   activeSceneFolder,
   COLOR_OPTIONS,
@@ -32,7 +32,9 @@ import { PanelHeader } from '@/ui/PanelHeader';
 import styles from './LayerPreviews.module.css';
 
 export function LayerPreviews(props: { class?: string }): JSX.Element {
-  const zLoaders = loaderInstances.filter((loader) => isZLayer(layerIdForLoader(loader.id)));
+  const zTopDown = loaderInstances
+    .filter((loader) => isZLayer(layerIdForLoader(loader.id)))
+    .reverse();
   // Top of the column is the last layer, matching the rig's stacking order —
   // the layer nearest the audience sits nearest the top of the screen. The Z
   // layers sit above the lot of them, which is where they sit in the mix too.
@@ -42,8 +44,8 @@ export function LayerPreviews(props: { class?: string }): JSX.Element {
   return (
     <div class={[styles.column, props.class].filter(Boolean).join(' ')}>
       <PanelHeader title="Layers" />
-      <div class={styles.zGrid}>
-        <For each={zLoaders}>{(loader) => <LayerPreview loader={loader.id} compact />}</For>
+      <div class={styles.zRows}>
+        <For each={zTopDown}>{(loader) => <LayerPreview loader={loader.id} compact />}</For>
       </div>
       <div class={styles.grid}>
         <For each={topDown}>{(loader) => <LayerPreview loader={loader.id} />}</For>
@@ -155,41 +157,38 @@ function LayerOverrideLines(props: { layer: LayerId }): JSX.Element {
   );
 }
 
-/**
- * A Z layer's preview: the thumbnail, the scene name, the level and the stats,
- * and nothing else. No video, no Overrides, and no layout or color — those are
- * performance controls, and a Z layer is set once and left.
- */
 function CompactLayerBody(props: {
   layer: LayerId;
   active: boolean;
   onSelect: () => void;
 }): JSX.Element {
-  const scene = createActiveScene();
+  const activeScene = LoaderClient.signal('activeScene');
   const level = LoaderClient.signal('level');
   publishConnection(props.layer);
 
   return (
-    <figure
+    <div
       ref={revealWhenActive(() => props.active)}
-      class={`${styles.layerPreview} ${styles.compact}`}
+      class={styles.zRow}
       data-active={props.active}
+      style={levelStyle(level.value())}
     >
-      <div class={styles.frame}>
-        <button
-          type="button"
-          class={styles.picture}
-          onClick={props.onSelect}
-          aria-label={`Layer ${props.layer}`}
-        >
-          <SceneThumbnail scene={scene} />
-          <SceneName path={scene.path()} />
-        </button>
-        <ClearLayer layer={props.layer} icon />
-        <PreviewStats />
-      </div>
-      <div class={styles.level} style={levelStyle(level.value())} />
-    </figure>
+      <button
+        type="button"
+        class={styles.zSelect}
+        onClick={props.onSelect}
+        aria-label={`Layer ${props.layer}`}
+      >
+        <Show when={isZLayer(props.layer) && props.layer} keyed>
+          {(layer) => <span class={styles.zKey}>{zLayerNumber(layer)}</span>}
+        </Show>
+        <span class={styles.zName} title={activeScene.value()}>
+          {toxName(activeScene.value()) ?? '—'}
+        </span>
+        <StatDots />
+      </button>
+      <ClearLayer layer={props.layer} icon />
+    </div>
   );
 }
 
@@ -315,7 +314,7 @@ function ParamRadios(props: {
  * The Loader resets its own layout and color as it clears, but both are written
  * from here too so the radios move on the press rather than on TD's echo.
  *
- * `icon` is the Z layers' version — the same clear, in the picture's top corner,
+ * `icon` is the Z layers' version — the same clear, at the end of the row,
  * because a Z layer preview has no param column to sit under. It still resets
  * layout and color: they are not on the Z layer preview, but they are on its loader.
  */
@@ -346,36 +345,28 @@ function ClearLayer(props: { layer: LayerId; icon?: boolean }): JSX.Element {
   );
 }
 
-function PreviewStats(): JSX.Element {
-  const stats = LoaderClient.signal('performance');
-  const stat = (name: string) => performanceStat(stats.value(), name);
-  // `pointer-events: none` so the overlay never swallows the click that selects
-  // the layer — the picture underneath still drives the hover that reveals it.
-  return (
-    <table class={styles.stats}>
-      <tbody>
-        <StatRow
-          label="FPS"
-          value={stat('fps')}
-          format={(v) => v.toFixed(0)}
-          health={(v) => atLeast(v, FPS_LIMITS)}
-        />
-        <StatRow
-          label="Cook"
-          value={stat('cookTime')}
-          format={(v) => `${v.toFixed(1)}ms`}
-          health={(v) => under(v, COOK_TIME_LIMITS)}
-        />
-        <StatRow
-          label="GPU Mem"
-          value={stat('gpu_mem_used')}
-          format={(v) => `${v.toFixed(0)}MB`}
-          health={(v) => under(v, GPU_MEMORY_LIMITS)}
-        />
-      </tbody>
-    </table>
-  );
+interface Stat {
+  label: string;
+  name: string;
+  format: (value: number) => string;
+  health: (value: number) => Health;
 }
+
+const STATS: readonly Stat[] = [
+  { label: 'FPS', name: 'fps', format: (v) => v.toFixed(0), health: (v) => atLeast(v, FPS_LIMITS) },
+  {
+    label: 'Cook',
+    name: 'cookTime',
+    format: (v) => `${v.toFixed(1)}ms`,
+    health: (v) => under(v, COOK_TIME_LIMITS),
+  },
+  {
+    label: 'GPU Mem',
+    name: 'gpu_mem_used',
+    format: (v) => `${v.toFixed(0)}MB`,
+    health: (v) => under(v, GPU_MEMORY_LIMITS),
+  },
+];
 
 const healthColor: Record<Health, string | undefined> = {
   good: styles.good,
@@ -383,21 +374,53 @@ const healthColor: Record<Health, string | undefined> = {
   bad: styles.bad,
 };
 
-function StatRow(props: {
-  label: string;
-  value: number | undefined;
-  format: (value: number) => string;
-  health: (value: number) => Health;
-}): JSX.Element {
-  const color = () =>
-    props.value === undefined ? styles.unknown : healthColor[props.health(props.value)];
+function dotColor(stat: Stat, value: number | undefined): string | undefined {
+  return value === undefined ? styles.unknown : healthColor[stat.health(value)];
+}
+
+function PreviewStats(): JSX.Element {
+  const stats = LoaderClient.signal('performance');
+  // `pointer-events: none` so the overlay never swallows the click that selects
+  // the layer — the picture underneath still drives the hover that reveals it.
+  return (
+    <table class={styles.stats}>
+      <tbody>
+        <For each={STATS}>
+          {(stat) => <StatRow stat={stat} value={performanceStat(stats.value(), stat.name)} />}
+        </For>
+      </tbody>
+    </table>
+  );
+}
+
+function StatRow(props: { stat: Stat; value: number | undefined }): JSX.Element {
   return (
     <tr>
       <td class={styles.dotCell}>
-        <span aria-hidden="true" class={`${styles.dot} ${color()}`} />
+        <span aria-hidden="true" class={`${styles.dot} ${dotColor(props.stat, props.value)}`} />
       </td>
-      <th class={styles.statLabel}>{props.label}</th>
-      <td class={styles.statValue}>{props.value === undefined ? '' : props.format(props.value)}</td>
+      <th class={styles.statLabel}>{props.stat.label}</th>
+      <td class={styles.statValue}>
+        {props.value === undefined ? '' : props.stat.format(props.value)}
+      </td>
     </tr>
+  );
+}
+
+function StatDots(): JSX.Element {
+  const stats = LoaderClient.signal('performance');
+  return (
+    <span class={styles.zDots}>
+      <For each={STATS}>
+        {(stat) => {
+          const value = () => performanceStat(stats.value(), stat.name);
+          const reading = () => {
+            const v = value();
+            return v === undefined ? stat.label : `${stat.label} ${stat.format(v)}`;
+          };
+          return <span class={`${styles.dot} ${dotColor(stat, value())}`} title={reading()} />;
+        }}
+      </For>
+    </span>
   );
 }
