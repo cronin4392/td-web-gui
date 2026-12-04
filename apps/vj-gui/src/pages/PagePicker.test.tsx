@@ -36,6 +36,10 @@ vi.mock('@/playback/PlaybackProvider', () => ({
   usePlayback: () => ({ loadTox: api.loadTox, selectedLevel: () => 0 }),
 }));
 
+vi.mock('@/playback/RigClipboard', () => ({
+  useRigClipboard: () => ({ tox: () => undefined }),
+}));
+
 vi.mock('./pages-api', () => ({
   fetchPages: api.pages,
   requirePages: api.pages,

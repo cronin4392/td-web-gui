@@ -1,3 +1,4 @@
+import { sameTox } from '../catalog/tox';
 import { TOX_KINDS, type ToxKind } from '../usage/usage';
 
 export const PAGE_COLUMNS = 8;
@@ -53,4 +54,20 @@ export function isPages(x: unknown): x is Page[] {
 export function pageRows(page: Page): number {
   const last = Math.max(-1, ...page.slots.map((slot) => slot.position));
   return Math.min(Math.floor(last / PAGE_COLUMNS) + 2, MAX_PAGE_ROWS);
+}
+
+interface Loadable {
+  name: string;
+  path: string;
+}
+
+export function entryForTox(
+  path: string,
+  catalogs: { scenes: readonly Loadable[]; effects: readonly Loadable[] },
+): PageEntry | undefined {
+  const named = (list: readonly Loadable[]) => list.find((item) => sameTox(item.path, path))?.name;
+  const scene = named(catalogs.scenes);
+  if (scene !== undefined) return { kind: 'scene', name: scene };
+  const effect = named(catalogs.effects);
+  return effect === undefined ? undefined : { kind: 'effect', name: effect };
 }

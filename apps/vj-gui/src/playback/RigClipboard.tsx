@@ -1,23 +1,37 @@
-import { createMemo, onCleanup, type JSX } from 'solid-js';
+import {
+  createContext,
+  createMemo,
+  createSignal,
+  onCleanup,
+  useContext,
+  type Accessor,
+  type JSX,
+} from 'solid-js';
 import { useTextState } from '@/textstate/context';
 import { InputClient, loadOnLayer } from './clients';
 import { usePlayback } from './PlaybackProvider';
 
-interface Clipboard {
+interface Copied {
   path: string;
   layout?: string;
   color?: string;
   overrides: string[];
 }
 
+export interface RigClipboard {
+  tox: Accessor<string | undefined>;
+}
+
+const RigClipboardContext = createContext<RigClipboard>();
+
 /** The rig's MIDI store/recall buttons: copy the selected layer's scene, layout,
  * color and text overrides, and paste them onto whichever layer is selected
  * later. Must render inside `PlaybackProvider` and `TextStateProvider`. */
-export function RigClipboardHandler(): JSX.Element {
+export function RigClipboardProvider(props: { children: JSX.Element }): JSX.Element {
   const { selectedLayer, connections } = usePlayback();
   const textState = useTextState();
   const input = InputClient.useConnection();
-  let clipboard: Clipboard | undefined;
+  const [copied, setCopied] = createSignal<Copied | undefined>(undefined);
 
   // Memoized, like PlaybackProvider's level binding: `signal()` warns on every call for a read-only name.
   const selected = createMemo(() => {
@@ -35,17 +49,18 @@ export function RigClipboardHandler(): JSX.Element {
     input.handle('copyLayer', () => {
       const path = selected()?.activeScene.value();
       if (!path) return;
-      clipboard = {
+      setCopied({
         path,
         layout: selected()?.layout.value(),
         color: selected()?.color.value(),
         overrides: [...(textState.state.overrides[selectedLayer()] ?? [])],
-      };
+      });
     }),
   );
 
   onCleanup(
     input.handle('pasteLayer', async () => {
+      const clipboard = copied();
       if (!clipboard) return;
       const { overrides, ...scene } = clipboard;
       const layer = selectedLayer();
@@ -58,5 +73,15 @@ export function RigClipboardHandler(): JSX.Element {
     }),
   );
 
-  return null;
+  return (
+    <RigClipboardContext.Provider value={{ tox: () => copied()?.path }}>
+      {props.children}
+    </RigClipboardContext.Provider>
+  );
+}
+
+export function useRigClipboard(): RigClipboard {
+  const ctx = useContext(RigClipboardContext);
+  if (!ctx) throw new Error('useRigClipboard() called outside <RigClipboardProvider>');
+  return ctx;
 }

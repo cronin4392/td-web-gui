@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isPages, pageRows, type Page } from './pages';
+import { entryForTox, isPages, pageRows, type Page } from './pages';
 
 function pageWith(...positions: number[]): Page {
   return {
@@ -50,5 +50,37 @@ describe('isPages', () => {
 
   it('rejects a scene catalog', () => {
     expect(isPages({ scenes: [], tags: [] })).toBe(false);
+  });
+});
+
+describe('entryForTox', () => {
+  const catalogs = {
+    scenes: [{ name: 'Tunnel', path: 'C:/Scenes/Tunnel/Tunnel.tox' }],
+    effects: [{ name: 'Blur', path: 'C:/Effects/3 Effect/Blur/Blur.tox' }],
+  };
+
+  it('names the scene or effect a tox path belongs to', () => {
+    expect(entryForTox('C:/Scenes/Tunnel/Tunnel.tox', catalogs)).toEqual({
+      kind: 'scene',
+      name: 'Tunnel',
+    });
+    expect(entryForTox('C:/Effects/3 Effect/Blur/Blur.tox', catalogs)).toEqual({
+      kind: 'effect',
+      name: 'Blur',
+    });
+  });
+
+  it('matches whatever separators and case TD reports', () => {
+    expect(entryForTox('c:\\scenes\\Tunnel\\tunnel.tox', catalogs)).toEqual({
+      kind: 'scene',
+      name: 'Tunnel',
+    });
+  });
+
+  it('finds nothing for a tox in neither catalog', () => {
+    expect(entryForTox('C:/Loader/0Blank.tox', catalogs)).toBeUndefined();
+    expect(
+      entryForTox('', { scenes: [{ name: 'Pathless', path: '' }], effects: [] }),
+    ).toBeUndefined();
   });
 });

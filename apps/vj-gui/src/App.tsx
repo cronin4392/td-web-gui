@@ -6,7 +6,7 @@ import { saveWordbank } from './wordbank/wordbank-api';
 import { createTextStateStore } from './textstate/store';
 import { saveTextState } from './textstate/textstate-api';
 import { TextStateProvider } from './textstate/context';
-import { RigClipboardHandler } from './playback/RigClipboardHandler';
+import { RigClipboardProvider } from './playback/RigClipboard';
 import type { Wordbank } from '@domain/wordbank/wordbank';
 import type { TextState } from '@domain/textstate/textstate';
 import { EffectSelector } from './catalog/EffectSelector';
@@ -49,23 +49,24 @@ export function App(props: AppProps): JSX.Element {
       <PlaybackProvider>
         <TextStateProvider store={textState}>
           <LiveModeProvider>
-            <RigClipboardHandler />
-            <UsageReporter />
-            <CatalogRevisionProvider>
-              <PickerClipboardProvider>
-                <main class={styles.app}>
-                  <LayerPreviews class={styles.previews} />
-                  <PickerSwitch class={styles.scenes} />
-                  <TextPanel wordbank={store} textState={textState} />
-                  <EffectSelector />
-                  <div class={styles.stack}>
-                    <ColorsPanel class={styles.stretch} />
-                    <CameraFeed />
-                  </div>
-                  <StatusBar class={styles.status} />
-                </main>
-              </PickerClipboardProvider>
-            </CatalogRevisionProvider>
+            <RigClipboardProvider>
+              <UsageReporter />
+              <CatalogRevisionProvider>
+                <PickerClipboardProvider>
+                  <main class={styles.app}>
+                    <LayerPreviews class={styles.previews} />
+                    <PickerSwitch class={styles.scenes} />
+                    <TextPanel wordbank={store} textState={textState} />
+                    <EffectSelector />
+                    <div class={styles.stack}>
+                      <ColorsPanel class={styles.stretch} />
+                      <CameraFeed />
+                    </div>
+                    <StatusBar class={styles.status} />
+                  </main>
+                </PickerClipboardProvider>
+              </CatalogRevisionProvider>
+            </RigClipboardProvider>
           </LiveModeProvider>
         </TextStateProvider>
       </PlaybackProvider>

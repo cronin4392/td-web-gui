@@ -14,3 +14,8 @@ export function toxName(path: string | undefined): string | undefined {
   const file = path.slice(cut + 1);
   return file ? file.replace(/\.tox$/i, '') : undefined;
 }
+
+export function sameTox(a: string, b: string): boolean {
+  const key = (path: string) => path.replace(/\\/g, '/').toLowerCase();
+  return a !== '' && key(a) === key(b);
+}
