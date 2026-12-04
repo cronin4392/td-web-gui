@@ -19,7 +19,7 @@ import styles from './EffectSelector.module.css';
 
 export function EffectSelector(): JSX.Element {
   const { loadTox } = usePlayback();
-  const clipboard = usePickerClipboard();
+  const pickerClipboard = usePickerClipboard();
   const picker = createCatalogPicker<EffectCatalog>({
     fetch: fetchEffectCatalog,
     sync: syncEffectCatalog,
@@ -53,7 +53,10 @@ export function EffectSelector(): JSX.Element {
 
   function effectMenu(effect: Effect): MenuItems {
     return [
-      { label: 'Copy', onSelect: () => clipboard.copy({ kind: 'effect', name: effect.name }) },
+      {
+        label: 'Copy',
+        onSelect: () => pickerClipboard.copy({ kind: 'effect', name: effect.name }),
+      },
       'separator',
       {
         label: 'Favorite',

@@ -126,7 +126,7 @@
       border-color: var(--color-border-hover);
     }
 
-    &:disabled {
+    &:is(:disabled, [aria-disabled='true']) {
       opacity: 0.4;
 
       &:hover {
@@ -134,7 +134,7 @@
       }
     }
 
-    .grid[data-live='true'] &:not(:disabled) {
+    .grid[data-live='true'] &:not(:disabled, [aria-disabled='true']) {
       opacity: 0.25;
 
       &:hover {

@@ -11,6 +11,7 @@ export function PanelHeader(props: {
   return (
     <header class={[styles.header, props.class].filter(Boolean).join(' ')}>
       <Show when={heading()} fallback={<h2 class={styles.title}>{props.title}</h2>}>
+        <h2 class="u-sr-only">{props.title}</h2>
         {heading()}
       </Show>
       <Show when={props.children}>

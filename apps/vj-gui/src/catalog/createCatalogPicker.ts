@@ -8,6 +8,8 @@ export interface CatalogPicker<T> {
   showHidden: Accessor<boolean>;
   toggleShowHidden: () => void;
   refresh: () => Promise<void>;
+  /** `refresh` for a change made elsewhere: it leaves the error and the refreshing flag alone. */
+  reread: () => Promise<void>;
   loadTox: (path: string) => Promise<void>;
   edit: (work: () => Promise<T>) => Promise<void>;
 }
@@ -38,17 +40,34 @@ export function createCatalogPicker<T>(config: {
   const [refreshing, setRefreshing] = createSignal(false);
   const [showHidden, setShowHidden] = createSignal(false);
 
+  let editsApplied = 0;
+
+  // A sync that began before an edit landed carries the catalog from before it.
+  async function applySync(): Promise<void> {
+    const before = editsApplied;
+    const synced = await config.sync();
+    if (editsApplied !== before) return;
+    mutate(() => synced);
+    config.onChange?.();
+  }
+
   async function refresh(): Promise<void> {
     setError(undefined);
     setRefreshing(true);
     try {
-      const synced = await config.sync();
-      mutate(() => synced);
-      config.onChange?.();
+      await applySync();
     } catch (err) {
       setError(`Refresh failed: ${reason(err)}`);
     } finally {
       setRefreshing(false);
+    }
+  }
+
+  async function reread(): Promise<void> {
+    try {
+      await applySync();
+    } catch (err) {
+      console.warn('[vj-gui] background re-read failed', err);
     }
   }
 
@@ -69,6 +88,7 @@ export function createCatalogPicker<T>(config: {
     setError(undefined);
     try {
       const updated = await work();
+      editsApplied += 1;
       mutate(() => updated);
       config.onChange?.();
     } catch (err) {
@@ -76,5 +96,15 @@ export function createCatalogPicker<T>(config: {
     }
   }
 
-  return { catalog, error, refreshing, showHidden, toggleShowHidden, refresh, loadTox, edit };
+  return {
+    catalog,
+    error,
+    refreshing,
+    showHidden,
+    toggleShowHidden,
+    refresh,
+    reread,
+    loadTox,
+    edit,
+  };
 }

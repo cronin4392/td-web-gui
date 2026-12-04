@@ -26,6 +26,13 @@ export function dropIndexForRow(event: DragEvent, rowEl: Element, rowIndex: numb
   return event.clientY < midpoint ? rowIndex : rowIndex + 1;
 }
 
+/** `dropIndexForRow` for a horizontal rail: left of the midpoint inserts before the item. */
+export function dropIndexForColumn(event: DragEvent, itemEl: Element, itemIndex: number): number {
+  const rect = itemEl.getBoundingClientRect();
+  const midpoint = rect.left + rect.width / 2;
+  return event.clientX < midpoint ? itemIndex : itemIndex + 1;
+}
+
 /**
  * Convert a "drop at index `to` in the pre-drag array" target into the
  * splice-target index a store's move (splice-out then splice-in) needs:

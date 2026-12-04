@@ -10,7 +10,6 @@ import {
   onCleanup,
   type JSX,
 } from 'solid-js';
-import { emptyCatalog } from '@domain/catalog/scene';
 import {
   PAGE_COLUMNS,
   pageRows,
@@ -20,11 +19,11 @@ import {
 } from '@domain/pages/pages';
 import { useCatalogRevision } from '@/catalog/CatalogRevision';
 import { createCatalogPicker } from '@/catalog/createCatalogPicker';
-import { fetchEffectCatalog, requireEffectCatalog } from '@/catalog/effects-api';
-import { fetchCatalog, requireCatalog } from '@/catalog/scenes-api';
+import { requireEffectCatalog } from '@/catalog/effects-api';
+import { requireCatalog } from '@/catalog/scenes-api';
 import { usePlayback } from '@/playback/PlaybackProvider';
 import { createContextMenu, type MenuItems } from '@/ui/ContextMenu';
-import { adjustReorderTarget, hasDragMime, moveItem } from '@/ui/dnd';
+import { adjustReorderTarget, dropIndexForColumn, hasDragMime, moveItem } from '@/ui/dnd';
 import { PanelHeader, PanelHeaderButton } from '@/ui/PanelHeader';
 import { RadioButton } from '@/ui/RadioButton';
 import { RadioGroup } from '@/ui/RadioGroup';
@@ -46,10 +45,20 @@ import sceneStyles from '@/catalog/SceneSelector.module.css';
 import styles from './PagePicker.module.css';
 
 const PAGE_MIME = 'application/x-td-page';
-const SLOT_MIME = 'application/x-td-page-slot';
+const PAGE_SLOT_MIME = 'application/x-td-page-slot';
 
 function carriesPlacement(dataTransfer: DataTransfer): boolean {
-  return hasDragMime(dataTransfer, SLOT_MIME) || hasDragMime(dataTransfer, ENTRY_MIME);
+  return hasDragMime(dataTransfer, PAGE_SLOT_MIME) || hasDragMime(dataTransfer, ENTRY_MIME);
+}
+
+// Undefined, not an empty catalog: against an empty one every Page slot would read as Missing.
+async function unlessUnavailable<T>(read: Promise<T>, kind: string): Promise<T | undefined> {
+  try {
+    return await read;
+  } catch (err) {
+    console.warn(`[vj-gui] failed to load the ${kind} catalog`, err);
+    return undefined;
+  }
 }
 
 const PAGE_HOVER_MS = 1000;
@@ -70,15 +79,15 @@ export function PagePicker(props: {
   heading?: JSX.Element;
 }): JSX.Element {
   const { loadTox, selectedLevel } = usePlayback();
-  const clipboard = usePickerClipboard();
+  const pickerClipboard = usePickerClipboard();
   const menu = createContextMenu();
 
-  const [scenes, { mutate: setScenes }] = createResource(fetchCatalog, {
-    initialValue: emptyCatalog(),
-  });
-  const [effects, { mutate: setEffects }] = createResource(fetchEffectCatalog, {
-    initialValue: [],
-  });
+  const [scenes, { mutate: setScenes }] = createResource(() =>
+    unlessUnavailable(requireCatalog(), 'scene'),
+  );
+  const [effects, { mutate: setEffects }] = createResource(() =>
+    unlessUnavailable(requireEffectCatalog(), 'effect'),
+  );
   const picker = createCatalogPicker<Page[]>({
     fetch: fetchPages,
     // All three reject on failure, so a failed refresh leaves what is on screen and reports why.
@@ -96,19 +105,29 @@ export function PagePicker(props: {
     load: loadTox,
   });
 
-  createEffect(on(useCatalogRevision().revision, () => void picker.refresh(), { defer: true }));
+  createEffect(on(useCatalogRevision().revision, () => void picker.reread(), { defer: true }));
 
   const sceneByName = createMemo(
-    () => new Map(scenes().scenes.map((scene) => [scene.name, scene])),
+    () => new Map((scenes()?.scenes ?? []).map((scene) => [scene.name, scene])),
   );
-  const effectByName = createMemo(() => new Map(effects().map((effect) => [effect.name, effect])));
+  const effectByName = createMemo(
+    () => new Map((effects() ?? []).map((effect) => [effect.name, effect])),
+  );
 
   const pathOf = (entry: PageEntry): string | undefined =>
     (entry.kind === 'scene' ? sceneByName() : effectByName()).get(entry.name)?.path;
 
-  // A catalog still loading has not said no yet.
+  // A catalog still loading, or one that failed to load, has not said no.
   const isMissing = (entry: PageEntry): boolean =>
-    pathOf(entry) === undefined && !(entry.kind === 'scene' ? scenes.loading : effects.loading);
+    (entry.kind === 'scene' ? scenes() : effects()) !== undefined && pathOf(entry) === undefined;
+
+  const unavailable = (): string | undefined => {
+    const kinds = [
+      !scenes.loading && !scenes() && 'scene',
+      !effects.loading && !effects() && 'effect',
+    ].filter(Boolean);
+    return kinds.length > 0 ? `No ${kinds.join(' or ')} catalog: reload to retry` : undefined;
+  };
 
   const pages = () => picker.catalog();
   const pageIds = createMemo(() => pages().map((page) => page.id));
@@ -138,8 +157,10 @@ export function PagePicker(props: {
   const [renaming, setRenaming] = createSignal<string | null>(null);
   const [adding, setAdding] = createSignal(false);
   const [dragPage, setDragPage] = createSignal<string | null>(null);
-  const [dragSlot, setDragSlot] = createSignal<{ page: string; position: number } | null>(null);
-  const [dropSlot, setDropSlot] = createSignal<number | null>(null);
+  const [dragPageSlot, setDragPageSlot] = createSignal<{ page: string; position: number } | null>(
+    null,
+  );
+  const [dropPageSlot, setDropPageSlot] = createSignal<number | null>(null);
   const [hoverPage, setHoverPage] = createSignal<string | null>(null);
   let hoverTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -160,9 +181,9 @@ export function PagePicker(props: {
     }, PAGE_HOVER_MS);
   }
 
-  function endSlotDrag(): void {
-    setDragSlot(null);
-    setDropSlot(null);
+  function endPageSlotDrag(): void {
+    setDragPageSlot(null);
+    setDropPageSlot(null);
     stopPageHover();
   }
 
@@ -175,7 +196,8 @@ export function PagePicker(props: {
     void picker.edit(async () => {
       const known = new Set(pageIds());
       const next = await createPage(name);
-      const created = next.find((p) => !known.has(p.id));
+      // The last one: a Page another tab made since this one last read is unknown here too.
+      const created = next.findLast((p) => !known.has(p.id));
       if (created) setPickedId(created.id);
       return next;
     });
@@ -202,8 +224,8 @@ export function PagePicker(props: {
     ];
   }
 
-  function slotMenu(pageId: string, position: number, slot: PageSlot | undefined): MenuItems {
-    const copied = clipboard.entry();
+  function pageSlotMenu(pageId: string, position: number, slot: PageSlot | undefined): MenuItems {
+    const copied = pickerClipboard.entry();
     const paste = {
       label: copied ? `Paste "${copied.name}"` : 'Paste',
       disabled: !copied,
@@ -213,7 +235,7 @@ export function PagePicker(props: {
     };
     if (!slot) return [paste];
     return [
-      { label: 'Copy', onSelect: () => clipboard.copy(slot) },
+      { label: 'Copy', onSelect: () => pickerClipboard.copy(slot) },
       paste,
       'separator',
       { label: 'Clear', onSelect: () => void picker.edit(() => clearPageSlot(pageId, position)) },
@@ -229,25 +251,28 @@ export function PagePicker(props: {
     const from = all.indexOf(data.getData(PAGE_MIME));
     const onto = all.indexOf(id);
     if (from < 0 || onto < 0) return;
-    const to = adjustReorderTarget(from, onto);
+    const to = adjustReorderTarget(
+      from,
+      dropIndexForColumn(event, event.currentTarget as Element, onto),
+    );
     if (from === to) return;
     void picker.edit(() => setPageOrder(moveItem(all, from, to)));
   }
 
-  function dropOnSlot(event: DragEvent, pageId: string, position: number): void {
+  function dropOnPageSlot(event: DragEvent, pageId: string, position: number): void {
     const data = event.dataTransfer;
     if (!data) return;
     if (hasDragMime(data, ENTRY_MIME)) {
       event.preventDefault();
-      endSlotDrag();
+      endPageSlotDrag();
       const entry = draggedEntry(data);
       if (entry) void picker.edit(() => setPageSlot(pageId, position, entry));
       return;
     }
-    if (!hasDragMime(data, SLOT_MIME)) return;
+    if (!hasDragMime(data, PAGE_SLOT_MIME)) return;
     event.preventDefault();
-    const from = dragSlot();
-    endSlotDrag();
+    const from = dragPageSlot();
+    endPageSlotDrag();
     if (!from || (from.page === pageId && from.position === position)) return;
     void picker.edit(() => movePageSlot(from.page, from.position, position, pageId));
   }
@@ -280,8 +305,12 @@ export function PagePicker(props: {
           type="button"
           class={sceneStyles.tile}
           style={{ 'background-image': thumbnail() ? `url("${thumbnail()}")` : undefined }}
-          disabled={!pathOf(slot())}
-          onClick={() => void picker.loadTox(pathOf(slot()) ?? '')}
+          // Not `disabled`, for the same reason the Missing tile is not a button.
+          aria-disabled={!pathOf(slot())}
+          onClick={() => {
+            const path = pathOf(slot());
+            if (path) void picker.loadTox(path);
+          }}
         >
           {mark()}
           <span class={sceneStyles.caption}>{slot().name}</span>
@@ -296,15 +325,15 @@ export function PagePicker(props: {
       hidden={props.hidden}
       // A pointer move means the drag is over: `dragend` can fire on an unmounted slot or in the Effect picker.
       onPointerMove={() => {
-        if (dragSlot() || dropSlot() !== null || hoverPage()) endSlotDrag();
+        if (dragPageSlot() || dropPageSlot() !== null || hoverPage()) endPageSlotDrag();
       }}
     >
       <PanelHeader title="Pages" heading={props.heading}>
-        <Show when={picker.error()}>
+        <Show when={picker.error() ?? unavailable()}>
           {(message) => <p class={toolbarStyles.error}>{message()}</p>}
         </Show>
         <PanelHeaderButton
-          label={picker.refreshing() ? 'Refreshing…' : 'Refresh'}
+          label={picker.refreshing() ? 'Reloading…' : 'Reload'}
           disabled={picker.refreshing()}
           onClick={() => void picker.refresh()}
         >
@@ -321,26 +350,26 @@ export function PagePicker(props: {
                   <div
                     class={`${sceneStyles.cell} ${styles.pageSlot}`}
                     data-dragging={
-                      dragSlot()?.page === current().id && dragSlot()?.position === position
+                      dragPageSlot()?.page === current().id && dragPageSlot()?.position === position
                     }
-                    data-drop={dropSlot() === position}
+                    data-drop={dropPageSlot() === position}
                     draggable={slot() !== undefined}
                     onDragStart={(event) => {
                       if (!event.dataTransfer) return;
-                      event.dataTransfer.setData(SLOT_MIME, String(position));
+                      event.dataTransfer.setData(PAGE_SLOT_MIME, String(position));
                       event.dataTransfer.effectAllowed = 'move';
-                      setDragSlot({ page: current().id, position });
+                      setDragPageSlot({ page: current().id, position });
                     }}
                     onDragOver={(event) => {
                       if (!event.dataTransfer || !carriesPlacement(event.dataTransfer)) return;
                       event.preventDefault();
-                      setDropSlot(position);
+                      setDropPageSlot(position);
                     }}
-                    onDragLeave={() => setDropSlot(null)}
-                    onDrop={(event) => dropOnSlot(event, current().id, position)}
-                    onDragEnd={endSlotDrag}
+                    onDragLeave={() => setDropPageSlot(null)}
+                    onDrop={(event) => dropOnPageSlot(event, current().id, position)}
+                    onDragEnd={endPageSlotDrag}
                     onContextMenu={(event) =>
-                      menu.open(event, slotMenu(current().id, position, slot()))
+                      menu.open(event, pageSlotMenu(current().id, position, slot()))
                     }
                   >
                     <Show when={slot()} fallback={<div class={styles.vacant} />}>

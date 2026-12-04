@@ -21,7 +21,7 @@ import { RadioButton } from '@/ui/RadioButton';
 import { RadioGroup } from '@/ui/RadioGroup';
 import { createContextMenu, type MenuItems } from '@/ui/ContextMenu';
 import { usePickerClipboard } from '@/pages/PickerClipboard';
-import { adjustReorderTarget, hasDragMime, moveItem } from '@/ui/dnd';
+import { adjustReorderTarget, dropIndexForColumn, hasDragMime, moveItem } from '@/ui/dnd';
 import styles from './SceneSelector.module.css';
 
 /** Two drag surfaces over one rail, so a tag being reordered and a scene being
@@ -36,7 +36,7 @@ export function SceneSelector(props: {
   heading?: JSX.Element;
 }): JSX.Element {
   const { loadTox, selectedLevel } = usePlayback();
-  const clipboard = usePickerClipboard();
+  const pickerClipboard = usePickerClipboard();
   const picker = createCatalogPicker<Catalog>({
     fetch: fetchCatalog,
     sync: syncCatalog,
@@ -111,7 +111,7 @@ export function SceneSelector(props: {
       onSelect: () => void picker.edit(() => setSceneTag(scene.name, tag, false)),
     }));
     return [
-      { label: 'Copy', onSelect: () => clipboard.copy({ kind: 'scene', name: scene.name }) },
+      { label: 'Copy', onSelect: () => pickerClipboard.copy({ kind: 'scene', name: scene.name }) },
       'separator',
       {
         label: scene.hidden ? 'Show' : 'Hide',
@@ -155,7 +155,10 @@ export function SceneSelector(props: {
     const from = all.indexOf(data.getData(TAG_MIME));
     const onto = all.indexOf(tag);
     if (from < 0 || onto < 0) return;
-    const to = adjustReorderTarget(from, onto);
+    const to = adjustReorderTarget(
+      from,
+      dropIndexForColumn(event, event.currentTarget as Element, onto),
+    );
     if (from === to) return;
     void picker.edit(() => setTagOrder(moveItem(all, from, to)));
   }

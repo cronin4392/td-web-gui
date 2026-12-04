@@ -27,6 +27,8 @@ const api = vi.hoisted(() => ({
   pages: vi.fn(),
   scenes: vi.fn(),
   effects: vi.fn(),
+  createPage: vi.fn(),
+  setPageOrder: vi.fn(),
 }));
 const { loadTox } = api;
 
@@ -34,7 +36,12 @@ vi.mock('@/playback/PlaybackProvider', () => ({
   usePlayback: () => ({ loadTox: api.loadTox, selectedLevel: () => 0 }),
 }));
 
-vi.mock('./pages-api', () => ({ fetchPages: api.pages, requirePages: api.pages }));
+vi.mock('./pages-api', () => ({
+  fetchPages: api.pages,
+  requirePages: api.pages,
+  createPage: api.createPage,
+  setPageOrder: api.setPageOrder,
+}));
 
 vi.mock('@/catalog/scenes-api', () => ({
   fetchCatalog: api.scenes,
@@ -63,11 +70,16 @@ function CaptureBump(): null {
   return null;
 }
 
-async function mount(initial: Page[]): Promise<HTMLDivElement> {
+async function mount(
+  initial: Page[],
+  catalogs: { scenes?: () => Promise<unknown>; effects?: () => Promise<unknown> } = {},
+): Promise<HTMLDivElement> {
   api.loadTox.mockResolvedValue(undefined);
   api.pages.mockResolvedValue(initial);
-  api.scenes.mockResolvedValue({ scenes: [TUNNEL], tags: [] });
-  api.effects.mockResolvedValue([BLUR]);
+  api.scenes.mockImplementation(
+    catalogs.scenes ?? (() => Promise.resolve({ scenes: [TUNNEL], tags: [] })),
+  );
+  api.effects.mockImplementation(catalogs.effects ?? (() => Promise.resolve([BLUR])));
   const el = (host = document.createElement('div'));
   document.body.append(el);
   dispose = render(
@@ -151,6 +163,31 @@ describe('PagePicker', () => {
     expect(loadTox).not.toHaveBeenCalled();
   });
 
+  it('does not call a slot missing when its catalog failed to load, and says so', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const el = await mount([PAGE], {
+      scenes: () => Promise.reject(new Error('GET /api/scenes -> 500')),
+    });
+
+    await vi.waitFor(() => expect(el.textContent).toContain('No scene catalog'));
+    expect(el.textContent).not.toContain('missing');
+    expect(tileNamed(el, 'Blur').getAttribute('aria-disabled')).toBe('false');
+    warn.mockRestore();
+  });
+
+  it('keeps a slot whose tox has no path pressable, and loads nothing from it', async () => {
+    const el = await mount([PAGE], {
+      effects: () => Promise.resolve([{ ...BLUR, path: '' }]),
+    });
+    const tile = tileNamed(el, 'Blur') as HTMLButtonElement;
+
+    expect(tile.disabled).toBe(false);
+    expect(tile.getAttribute('aria-disabled')).toBe('true');
+    tile.click();
+
+    expect(loadTox).not.toHaveBeenCalled();
+  });
+
   it('resolves a slot once another picker has synced its effect in', async () => {
     const el = await mount([
       { id: 'p1', name: 'Warmup', slots: [{ position: 0, kind: 'effect', name: 'Feedback' }] },
@@ -167,11 +204,60 @@ describe('PagePicker', () => {
     const el = await mount([PAGE]);
     api.pages.mockRejectedValue(new Error('GET /api/pages -> 500'));
 
-    el.querySelector<HTMLButtonElement>('button[aria-label="Refresh"]')!.click();
+    el.querySelector<HTMLButtonElement>('button[aria-label="Reload"]')!.click();
 
     await vi.waitFor(() => expect(el.textContent).toContain('Refresh failed'));
     expect(tileNamed(el, 'Tunnel').tagName).toBe('BUTTON');
     expect(el.textContent).not.toContain('No pages yet.');
+  });
+
+  it('leaves the header alone when a re-read for another picker fails', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const el = await mount([PAGE]);
+    api.pages.mockRejectedValue(new Error('GET /api/pages -> 500'));
+
+    bumpCatalogs!();
+
+    await vi.waitFor(() => expect(warn).toHaveBeenCalled());
+    expect(el.textContent).not.toContain('failed');
+    warn.mockRestore();
+  });
+
+  it('moves a page past the one it is dropped on the right half of', async () => {
+    const peak = { id: 'p2', name: 'Peak', slots: [] };
+    const el = await mount([PAGE, peak]);
+    api.setPageOrder.mockResolvedValue([peak, PAGE]);
+    const pill = el.querySelectorAll<HTMLElement>('fieldset > div')[1]!;
+    pill.getBoundingClientRect = () => ({ left: 100, width: 40 }) as DOMRect;
+
+    pill.dispatchEvent(
+      Object.assign(new Event('drop', { bubbles: true }), {
+        clientX: 130,
+        dataTransfer: { types: ['application/x-td-page'], getData: () => 'p1' },
+      }),
+    );
+
+    await vi.waitFor(() => expect(api.setPageOrder).toHaveBeenCalledWith(['p2', 'p1']));
+  });
+
+  it('opens the page it created, not one another tab made meanwhile', async () => {
+    const el = await mount([PAGE]);
+    api.createPage.mockResolvedValue([
+      PAGE,
+      { id: 'theirs', name: 'intro', slots: [] },
+      { id: 'mine', name: 'outro', slots: [] },
+    ]);
+
+    el.querySelector<HTMLButtonElement>('button[aria-label="Add a page"]')!.click();
+    const input = await vi.waitFor(() => {
+      const found = el.querySelector<HTMLInputElement>('input[placeholder="New page"]');
+      if (!found) throw new Error('no input');
+      return found;
+    });
+    input.value = 'outro';
+    input.form!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+
+    await vi.waitFor(() => expect(localStorage.getItem('vj-gui:picked-page')).toBe('mine'));
   });
 
   it('shows the picked page', async () => {
