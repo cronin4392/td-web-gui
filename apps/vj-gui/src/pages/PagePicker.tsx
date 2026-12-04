@@ -12,6 +12,7 @@ import {
 } from 'solid-js';
 import {
   PAGE_COLUMNS,
+  entryForTox,
   pageRows,
   type Page,
   type PageEntry,
@@ -22,6 +23,7 @@ import { createCatalogPicker } from '@/catalog/createCatalogPicker';
 import { requireEffectCatalog } from '@/catalog/effects-api';
 import { requireCatalog } from '@/catalog/scenes-api';
 import { usePlayback } from '@/playback/PlaybackProvider';
+import { useRigClipboard } from '@/playback/RigClipboard';
 import { createContextMenu, type MenuItems } from '@/ui/ContextMenu';
 import { adjustReorderTarget, dropIndexForColumn, hasDragMime, moveItem } from '@/ui/dnd';
 import { PanelHeader, PanelHeaderButton } from '@/ui/PanelHeader';
@@ -80,6 +82,7 @@ export function PagePicker(props: {
 }): JSX.Element {
   const { loadTox, selectedLevel } = usePlayback();
   const pickerClipboard = usePickerClipboard();
+  const rigClipboard = useRigClipboard();
   const menu = createContextMenu();
 
   const [scenes, { mutate: setScenes }] = createResource(() =>
@@ -225,18 +228,27 @@ export function PagePicker(props: {
   }
 
   function pageSlotMenu(pageId: string, position: number, slot: PageSlot | undefined): MenuItems {
-    const copied = pickerClipboard.entry();
-    const paste = {
-      label: copied ? `Paste "${copied.name}"` : 'Paste',
-      disabled: !copied,
+    const pasteItem = (label: string, entry: PageEntry | undefined) => ({
+      label: entry ? `${label} "${entry.name}"` : label,
+      disabled: !entry,
       onSelect: () => {
-        if (copied) void picker.edit(() => setPageSlot(pageId, position, copied));
+        if (entry) void picker.edit(() => setPageSlot(pageId, position, entry));
       },
-    };
-    if (!slot) return [paste];
+    });
+    const tox = rigClipboard.tox();
+    const pastes = [
+      pasteItem('Paste', pickerClipboard.entry()),
+      pasteItem(
+        'Paste layer',
+        tox
+          ? entryForTox(tox, { scenes: scenes()?.scenes ?? [], effects: effects() ?? [] })
+          : undefined,
+      ),
+    ];
+    if (!slot) return pastes;
     return [
       { label: 'Copy', onSelect: () => pickerClipboard.copy(slot) },
-      paste,
+      ...pastes,
       'separator',
       { label: 'Clear', onSelect: () => void picker.edit(() => clearPageSlot(pageId, position)) },
     ];
