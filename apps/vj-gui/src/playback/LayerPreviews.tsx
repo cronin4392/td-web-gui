@@ -43,11 +43,10 @@ export function LayerPreviews(props: { class?: string }): JSX.Element {
     .reverse();
   return (
     <div class={[styles.column, props.class].filter(Boolean).join(' ')}>
-      <PanelHeader title="Overlays" />
+      <PanelHeader title="Layers" />
       <div class={styles.zRows}>
         <For each={zTopDown}>{(loader) => <LayerPreview loader={loader.id} compact />}</For>
       </div>
-      <PanelHeader title="Layers" class={styles.sectionHeader} />
       <div class={styles.grid}>
         <For each={topDown}>{(loader) => <LayerPreview loader={loader.id} />}</For>
       </div>

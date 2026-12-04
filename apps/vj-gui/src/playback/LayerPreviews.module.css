@@ -8,11 +8,6 @@
     padding: var(--spacing-m);
   }
 
-  /* PanelHeader pulls itself up by the panel's padding, which is only right for the first thing in a panel. */
-  .column > .sectionHeader {
-    margin-top: calc(var(--spacing-m) - var(--spacing-s));
-  }
-
   /* Fixed above the stack: the Z layers stay put while the eight below scroll. */
   .zRows {
     display: flex;
